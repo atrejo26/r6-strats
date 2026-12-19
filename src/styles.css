@@ -125,6 +125,19 @@ textarea { resize: vertical; line-height: 1.4; }
 .dialog::backdrop { background: rgba(0, 0, 0, .6); }
 .dialog h2 { margin-top: 0; font-size: 24px; }
 .dialog .row { display: flex; justify-content: flex-end; margin-top: 12px; }
+.video-draft { display: grid; gap: 6px; margin-top: 8px; }
+.videos { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.videos li { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.videos li.empty { display: block; border: 0; }
+.video-text { flex: 1 1 auto; display: grid; }
+.video-text span, .video-meta { color: var(--muted); font-size: 13px; }
+.video-actions { display: inline-flex; align-items: center; gap: 8px; }
+.video-add { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin-top: 8px; }
+.video-fields { display: grid; gap: 8px; }
+.ext { color: var(--amber); }
+.dialog#video-dialog { width: min(960px, 94vw); }
+.video-frame { position: relative; aspect-ratio: 16 / 9; background: #000; }
+.video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px); background: var(--raised); border: 1px solid var(--line); padding: 10px 16px; border-radius: var(--r); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20; max-width: 90vw; }
 #toast.show { opacity: 1; transform: translateX(-50%); }
 

@@ -14,6 +14,7 @@ import { Inspector } from './inspector';
 import { PlayersPanel } from './players-panel';
 import { FloorTabs, PhaseTabs } from './tabs';
 import { ToolsPanel } from './tools-panel';
+import { VideosPanel } from './videos-panel';
 
 const CREDIT = "Floor art: R6Calls, built on Ubisoft's maps. Callouts: Paltry's call sheets via R6 Callout Drill.";
 
@@ -31,10 +32,12 @@ export class EditorView extends View {
     const board = new Board(st);
     const header = new Header(st, services, () => this.saveCopy());
     const floors = new FloorTabs(st), phases = new PhaseTabs(st);
-    const players = new PlayersPanel(st), inspector = new Inspector(st), comms = new CommsPanel(st, services);
+    const host = new URL(services.pageUrl()).hostname;
+    const players = new PlayersPanel(st), inspector = new Inspector(st, host), comms = new CommsPanel(st, services);
+    const videos = new VideosPanel(st, host);
     const notes = new NotesField(st), stale = new StaleNote(st);
     const tools = readonly ? null : new ToolsPanel(st);
-    this.parts = [board, header, floors, phases, players, inspector, comms, notes, stale, ...(tools ? [tools] : [])];
+    this.parts = [board, header, floors, phases, players, inspector, comms, videos, notes, stale, ...(tools ? [tools] : [])];
     this.own(st.events.on('notice', msg => msg && services.notify(msg)));
 
     this.el = h('div', { class: 'editor' },
@@ -51,6 +54,7 @@ export class EditorView extends View {
           tools?.el ?? null,
           inspector.el,
           comms.el,
+          videos.el,
           h('h2', {}, 'Notes'), notes.el)));
   }
 

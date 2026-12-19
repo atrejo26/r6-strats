@@ -7,7 +7,8 @@ import { anchor } from './anchors';
 import { isItemKey, kindOf, KINDS } from './kinds';
 import { LIMITS, PLAYERS } from './limits';
 import { isId, isObj, newId, str, time } from './parse';
-import { DEFAULT_PHASES, type Item, type Phase, type Player, type Strat } from './strat';
+import { DEFAULT_PHASES, type Item, type Phase, type Player, type Strat, type StratVideo } from './strat';
+import { readVideoLink } from './video';
 
 function item(x: unknown, map: GameMap): Item | null {
   if (!isObj(x) || !isItemKey(x.k) || typeof x.floor !== 'string' || !getFloor(map, x.floor)) return null;
@@ -24,6 +25,19 @@ function phase(x: Record<string, unknown>, map: GameMap): Phase {
     return key === null || (!seen.has(key) && !!seen.add(key));
   }).reverse();
   return { name: str(x.name, LIMITS.phaseName).trim() || 'Phase', items: kept };
+}
+
+function videos(x: unknown): StratVideo[] {
+  const raw = Array.isArray(x) ? x.slice(0, LIMITS.videos).filter(isObj) : [];
+  const ids = new Set<string>();
+  return raw.flatMap(v => {
+    const link = readVideoLink(v);
+    if (!link) return [];
+    let id = isId(v.id) ? v.id : newId();
+    while (ids.has(id)) id = newId();
+    ids.add(id);
+    return [{ id, ...link }];
+  });
 }
 
 export function sanitize(x: unknown): Strat | null {
@@ -52,6 +66,7 @@ export function sanitize(x: unknown): Strat | null {
     players,
     phases,
     notes: str(x.notes, LIMITS.notes),
+    videos: videos(x.videos),
     created: time(x.created, now),
     updated: time(x.updated, now),
   });

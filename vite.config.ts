@@ -1,9 +1,12 @@
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { VIDEO_PROVIDERS } from './src/model/video';
 
 // The built page runs only its own script and style, and loads images and fonts only
-// from its own site (plus data: and blob: for PNG export). The dev server injects
-// styles inline, so the policy is added to the built page only.
+// from its own site (plus data: and blob: for PNG export). Frames load only the video
+// players in VIDEO_PROVIDERS (src/model/video.ts). The dev server injects styles inline,
+// so the policy is added to the built page only.
+const FRAMES = [...new Set(VIDEO_PROVIDERS.flatMap(p => p.frameOrigins))];
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
@@ -11,6 +14,7 @@ const CSP = [
   "img-src 'self' data: blob:",
   "font-src 'self'",
   "connect-src 'self'",
+  `frame-src ${FRAMES.join(' ')}`,
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",

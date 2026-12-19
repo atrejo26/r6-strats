@@ -1,16 +1,18 @@
-// The selected item: what it is, how it reads, whose it is, its text for a note, and Delete.
+// The selected item: what it is, how it reads, whose it is, its text for a note, a video's link
+// and Play, and Delete.
 import type { EditorState } from '../../editor/state';
 import { playerLabel } from '../../model/comms';
 import { kindOf } from '../../model/kinds';
 import { LIMITS } from '../../model/limits';
 import { bindEdit, EditorPart } from '../component';
 import { clear, h } from '../dom';
+import { videoFields } from './videos-panel';
 
 export class Inspector extends EditorPart {
   private shown: string | null = null;
   private readonly says = h('p', { class: 'insp-text' });
 
-  constructor(state: EditorState) {
+  constructor(state: EditorState, private readonly host: string) {
     super(state, h('div', { class: 'inspector', id: 'inspector' }), ['selection', 'items', 'players']);
   }
 
@@ -35,6 +37,6 @@ export class Inspector extends EditorPart {
     state.strat.players.map((_, i) => h('option', { value: i, selected: it.p === i }, `${i + 1}. ${playerLabel(state.strat, i)}`)));
     clear(this.el,
       h('div', { class: 'insp-head' }, h('h2', {}, kind.title(it)), ro ? null : h('button', { class: 'small danger', id: 'delete-item', onclick: () => state.remove(it.id) }, 'Delete')),
-      this.says, text, whose ? h('label', { class: 'field' }, h('span', {}, 'Whose'), whose) : null);
+      this.says, text, it.k === 'video' ? videoFields(state, it, this.host) : null, whose ? h('label', { class: 'field' }, h('span', {}, 'Whose'), whose) : null);
   }
 }

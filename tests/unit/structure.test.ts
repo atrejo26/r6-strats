@@ -169,7 +169,7 @@ describe('the structure holds', () => {
     }
   });
 
-  it('registers every kind of item, tool, exporter, painter and screen', () => {
+  it('registers every kind of item, tool, exporter, painter, screen and video provider', () => {
     // every concrete subclass of a base, at any depth, is made in its registry
     const classes = FILES.flatMap(f => nodes(f).filter(ts.isClassDeclaration).map(c => ({
       f, name: c.name?.text ?? '',
@@ -182,6 +182,7 @@ describe('the structure holds', () => {
       ['Exporter', 'src/ui/editor/exporters.ts'],
       ['Painter', 'src/ui/paint.ts'],
       ['View', 'src/app/app.ts'],
+      ['VideoProvider', 'src/model/video.ts'],
     ];
     for (const [base, registry] of REGISTRIES) {
       const family = new Set([base]);
@@ -212,6 +213,9 @@ describe('the structure holds', () => {
       expect(config.includes(rule), `the CSP in vite.config.ts needs ${rule}`).toBe(true);
     }
     expect(/unsafe-(inline|eval)/.test(config), 'the CSP must not allow inline or eval').toBe(false);
+    // frames come only from the video players each provider declares, never a wildcard
+    expect(config, 'the CSP needs frame-src built from VIDEO_PROVIDERS').toContain('`frame-src ${FRAMES.join');
+    expect(/frame-src[^`'"]*(\*|https:\s|'self')/.test(config), 'frame-src must list exact origins').toBe(false);
     expect(readFileSync(join(ROOT, 'index.html'), 'utf8')).toContain('name="referrer" content="no-referrer"');
   });
 });

@@ -12,10 +12,13 @@ import { LIMITS, PLAYERS } from '../model/limits';
 import { newId } from '../model/parse';
 import type { StratRepository } from '../model/store';
 import { nextPhaseName, type Item, type Phase, type Player, type Strat } from '../model/strat';
+import { Video } from '../model/video';
 import { Emitter } from './emitter';
+import { VideoEditor, VIDEO_HELP } from './videos';
 
 export type Topic =
   | 'meta'       // name, site, notes
+  | 'videos'     // the strat's own list of videos
   | 'players'    // operators, names, roles
   | 'items'      // what's placed in the current phase
   | 'moved'      // one item moved while dragging (detail: its id)
@@ -23,7 +26,7 @@ export type Topic =
   | 'phase'      // which phase is shown
   | 'floor'      // which floor is shown
   | 'player'     // which player new items belong to
-  | 'tool'       // the tool, utility kind or note text
+  | 'tool'       // the tool, utility kind, note text or video link
   | 'selection'  // the selected item
   | 'draft'      // the route being drawn
   | 'history'    // what undo and redo can do
@@ -48,12 +51,15 @@ export class EditorState {
   private toolId = 'select';
   private utilId: string;
   private note = '';
+  private video = { url: '', title: '' };
   private selectedId: string | null = null;
   private draftPts: Pt[] | null = null;
   private readonly history = new History();
   private editStart: string | null = null;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly repository: StratRepository | null;
+  /** The strat's own video list, and changes to pinned videos. */
+  readonly videos = new VideoEditor(this);
 
   constructor(strat: Strat, o: EditorOptions = {}) {
     const map = getMap(strat.map);
@@ -80,6 +86,7 @@ export class EditorState {
   get tool(): string { return this.toolId; }
   get util(): string { return this.utilId; }
   get noteText(): string { return this.note; }
+  get videoDraft(): Readonly<{ url: string; title: string }> { return this.video; }
   get selected(): string | null { return this.selectedId; }
   get draft(): readonly Pt[] | null { return this.draftPts; }
   get canUndo(): boolean { return this.history.canUndo; }
@@ -109,10 +116,10 @@ export class EditorState {
   // ---------------------------------------------------------------- changes ----
 
   /** A change with one undo step. Returns false (and changes nothing) when read-only. */
-  change(fn: () => void, topics: readonly Topic[] = ['items']): boolean {
+  change(fn: (s: Strat) => void, topics: readonly Topic[] = ['items']): boolean {
     if (this.readonly) return false;
     this.history.push(this.s);
-    fn();
+    fn(this.s);
     this.changed([...topics, 'history']);
     return true;
   }
@@ -123,9 +130,9 @@ export class EditorState {
   }
 
   /** A small change within an edit: saved and shown, with no undo step of its own. */
-  edit(fn: () => void, topics: readonly Topic[]): void {
+  edit(fn: (s: Strat) => void, topics: readonly Topic[]): void {
     if (this.readonly) return;
-    fn();
+    fn(this.s);
     this.changed(topics);
   }
 
@@ -172,6 +179,7 @@ export class EditorState {
 
   setUtil(id: string): void { this.utilId = id; this.events.emit('tool'); }
   setNoteText(v: string): void { this.note = v.slice(0, LIMITS.text); }
+  setVideoDraft(url: string, title: string): void { this.video = { url: url.slice(0, LIMITS.url), title: title.slice(0, LIMITS.videoTitle) }; }
 
   select(id: string | null): void {
     if (id === this.selectedId) return;
@@ -241,6 +249,16 @@ export class EditorState {
     if (!text) { this.notice('Type the note first, then click where it goes.'); return false; }
     const ok = this.add({ id: newId(), k: 'note', p: this.playerSlot, floor: this.floorRef.name, at, text });
     if (ok) { this.note = ''; this.events.emit('tool'); }
+    return ok;
+  }
+
+  /** Pins the video link being typed at a point, for the selected player or the team. */
+  placeVideo(at: Pt): boolean {
+    const v = Video.read(this.video.url);
+    if (!v) { this.notice(VIDEO_HELP); return false; }
+    const { url, start } = v, title = this.video.title.trim();
+    const ok = this.add({ id: newId(), k: 'video', p: this.playerSlot, floor: this.floorRef.name, at, url, start, title });
+    if (ok) { this.video = { url: '', title: '' }; this.events.emit('tool'); }
     return ok;
   }
 

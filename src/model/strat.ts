@@ -5,6 +5,7 @@ import { MAPS, getMap, type Pt } from '../data/maps';
 import type { Side } from '../data/catalog';
 import { LIMITS, PLAYERS } from './limits';
 import { newId } from './parse';
+import type { VideoLink } from './video';
 
 export interface Player { name: string; op: string; role: string }
 
@@ -13,10 +14,14 @@ export interface OpItem extends ItemBase { k: 'op'; p: number; at: Pt }
 export interface RouteItem extends ItemBase { k: 'route'; p: number | null; pts: Pt[]; via?: string[] }
 export interface UtilItem extends ItemBase { k: 'util'; p: number | null; u: string; at: Pt }
 export interface NoteItem extends ItemBase { k: 'note'; p: number | null; at: Pt; text: string }
-export type Item = OpItem | RouteItem | UtilItem | NoteItem;
+export interface VideoItem extends ItemBase, VideoLink { k: 'video'; p: number | null; at: Pt }
+export type Item = OpItem | RouteItem | UtilItem | NoteItem | VideoItem;
 export type ItemKey = Item['k'];
 
 export interface Phase { name: string; items: Item[] }
+
+/** A video in the strat's own list: one that explains the whole strat rather than one spot. */
+export interface StratVideo extends VideoLink { id: string }
 
 export interface Strat {
   v: 1;
@@ -28,6 +33,7 @@ export interface Strat {
   players: Player[];
   phases: Phase[];
   notes: string;
+  videos: StratVideo[];
   created: number;
   updated: number;
 }
@@ -58,6 +64,7 @@ export function createStrat(mapId: string, side: Side, siteId: string | null, na
     players: emptyPlayers(),
     phases: [{ name: DEFAULT_PHASES[side][0], items: [] }],
     notes: '',
+    videos: [],
     created: now,
     updated: now,
   };

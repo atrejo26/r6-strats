@@ -21,9 +21,10 @@ export abstract class Tool {
   /** Its keyboard shortcut, one letter. */
   abstract readonly key: string;
   protected abstract readonly help: string;
-  /** Whether the tool needs the note text box, or the utility kinds. */
+  /** Whether the tool needs the note text box, the utility kinds, or the video link box. */
   readonly takesText: boolean = false;
   readonly takesUtility: boolean = false;
+  readonly takesVideo: boolean = false;
   /** Whether a press on an item picks the item (rather than placing at the point). */
   readonly picksItems: boolean = false;
 
@@ -128,6 +129,19 @@ export class NoteTool extends Tool {
   }
 }
 
+export class VideoTool extends Tool {
+  readonly id = 'video';
+  readonly label = 'Video';
+  readonly key = 'C';
+  readonly takesVideo = true;
+  protected readonly help = 'Paste a clip or VOD link (and a title), then click where it shows something.';
+
+  press(state: EditorState, at: Pt): PressResult {
+    state.placeVideo(at);
+    return null;
+  }
+}
+
 export class EraseTool extends Tool {
   readonly id = 'erase';
   readonly label = 'Erase';
@@ -142,7 +156,7 @@ export class EraseTool extends Tool {
 }
 
 /** Every tool, in the order the toolbar shows them. */
-export const TOOLS: readonly Tool[] = [new SelectTool(), new OperatorTool(), new RouteTool(), new UtilityTool(), new NoteTool(), new EraseTool()];
+export const TOOLS: readonly Tool[] = [new SelectTool(), new OperatorTool(), new RouteTool(), new UtilityTool(), new NoteTool(), new VideoTool(), new EraseTool()];
 
 const SELECT = TOOLS[0];
 

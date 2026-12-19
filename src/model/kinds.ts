@@ -8,7 +8,8 @@ import { UTIL_BY_ID } from '../data/catalog';
 import type { FloorIndex } from './geometry';
 import { LIMITS } from './limits';
 import { clamp01, pt, slot, str, type Raw } from './parse';
-import type { Item, ItemBase, ItemKey, NoteItem, OpItem, RouteItem, UtilItem } from './strat';
+import type { Item, ItemBase, ItemKey, NoteItem, OpItem, RouteItem, UtilItem, VideoItem } from './strat';
+import { formatTime, readVideoLink, videoTitle, type VideoLink } from './video';
 
 const shift = ([x, y]: Pt, dx: number, dy: number): Pt => [clamp01(x + dx), clamp01(y + dy)];
 
@@ -41,6 +42,11 @@ export abstract class ItemKind<T extends Item = Item> {
     return null;
   }
 
+  /** The video it links to, if it is one: listed with its link when the strat is copied as text. */
+  video(_item: T): VideoLink | null {
+    return null;
+  }
+
   /** Records the callouts the item sits in, so a later map update can find it. */
   anchor(item: T, floor: FloorIndex): void {
     item.c = this.anchors(item, floor)[0]?.id;
@@ -60,7 +66,7 @@ export abstract class ItemKind<T extends Item = Item> {
 }
 
 /** A kind placed at one point. */
-abstract class PointKind<T extends OpItem | UtilItem | NoteItem> extends ItemKind<T> {
+abstract class PointKind<T extends OpItem | UtilItem | NoteItem | VideoItem> extends ItemKind<T> {
   anchors(item: T, floor: FloorIndex): Callout[] {
     const c = floor.describe(item.at).callout;
     return c ? [c] : [];
@@ -186,6 +192,28 @@ export class NoteKind extends PointKind<NoteItem> {
   }
 }
 
+/** A video pinned where it shows something: "▶ Smoke the stairs (2F Office)". */
+export class VideoKind extends PointKind<VideoItem> {
+  readonly k = 'video';
+  readonly label = 'Video';
+  readonly commsOrder = 4;
+  readonly drawOrder = 2;
+
+  parse(raw: Raw, base: ItemBase): VideoItem | null {
+    const at = pt(raw.at), link = readVideoLink(raw);
+    return at && link ? { ...base, k: 'video', p: slot(raw.p), at, ...link } : null;
+  }
+
+  describe(item: VideoItem, floor: FloorIndex, tag: string): string {
+    const from = item.start ? ` from ${formatTime(item.start)}` : '';
+    return `▶ ${videoTitle(item)}${from} (${tag}${floor.describe(item.at).text})`;
+  }
+
+  video(item: VideoItem): VideoLink {
+    return item;
+  }
+}
+
 type KindTable = { [K in ItemKey]: ItemKind<Extract<Item, { k: K }>> };
 
 /** Every kind of item, by its `k`. */
@@ -194,6 +222,7 @@ export const KINDS: KindTable = {
   route: new RouteKind(),
   util: new UtilityKind(),
   note: new NoteKind(),
+  video: new VideoKind(),
 };
 
 export const isItemKey = (k: unknown): k is ItemKey => typeof k === 'string' && Object.hasOwn(KINDS, k);

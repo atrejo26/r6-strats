@@ -2,7 +2,8 @@
 // these, so they look the same. `r` is a token's radius in floor-image pixels.
 import type { Floor, GameMap, Pt } from '../data/maps';
 import { COLORS, TEAM_COLOR, UTIL_BY_ID } from '../data/catalog';
-import type { Item, ItemKey, NoteItem, OpItem, Player, RouteItem, UtilItem } from '../model/strat';
+import type { Item, ItemKey, NoteItem, OpItem, Player, RouteItem, UtilItem, VideoItem } from '../model/strat';
+import { videoTitle } from '../model/video';
 import { s } from './dom';
 
 export const color = (p: number | null): string => (p === null ? TEAM_COLOR : COLORS[p] ?? TEAM_COLOR);
@@ -122,6 +123,22 @@ class NotePainter extends Painter<NoteItem> {
   }
 }
 
+/** A video: a small screen with a play mark, and its title beside it. */
+class VideoPainter extends Painter<VideoItem> {
+  readonly k = 'video';
+
+  protected shapes(it: VideoItem, floor: Floor, { r, selected, ghost }: PaintOptions): SVGElement[] {
+    const [x, y] = px(floor, it.at);
+    const w = r * 1.5, hgt = r * 1.1, t = videoTitle(it);
+    const out: SVGElement[] = [
+      s('rect', { x: x - w, y: y - hgt, width: w * 2, height: hgt * 2, rx: r * 0.35, fill: color(it.p), stroke: selected ? '#fff' : INK, 'stroke-width': r * (selected ? 0.28 : 0.16) }),
+      s('path', { d: `M${x - r * 0.38} ${y - r * 0.55}L${x + r * 0.6} ${y}L${x - r * 0.38} ${y + r * 0.55}z`, fill: INK }),
+    ];
+    if (!ghost) out.push(label(x + w + r * 0.35, y, t.length > 28 ? `${t.slice(0, 27)}…` : t, r * 0.85, 'start'));
+    return out;
+  }
+}
+
 type PainterTable = { [K in ItemKey]: Painter<Extract<Item, { k: K }>> };
 
 /** A painter for every kind of item (the structure test checks none is missing). */
@@ -130,6 +147,7 @@ export const PAINTERS: PainterTable = {
   route: new RoutePainter(),
   util: new UtilityPainter(),
   note: new NotePainter(),
+  video: new VideoPainter(),
 };
 
 export function paintItem(it: Item, floor: Floor, o: PaintOptions): SVGGElement {

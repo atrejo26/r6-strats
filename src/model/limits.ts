@@ -9,6 +9,10 @@ export const LIMITS = {
   phaseName: 40,
   items: 400,
   routePts: 64,
+  /** Video links: a link's length, a title, and how many the strat's own list holds. */
+  url: 400,
+  videoTitle: 80,
+  videos: 12,
 } as const;
 
 /** Players on a team; their slots are 0 to PLAYERS - 1. */

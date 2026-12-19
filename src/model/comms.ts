@@ -5,6 +5,7 @@ import { FloorIndex } from './geometry';
 import { kindOf } from './kinds';
 import { PLAYERS } from './limits';
 import { sideName, type Item, type Phase, type Strat } from './strat';
+import { Video, videoTitle, type VideoLink } from './video';
 
 export interface CommsLine { p: number | null; who: string; parts: string[] }
 
@@ -29,6 +30,14 @@ export class CommsWriter {
     if (!this.map || !floor) return '';
     const tag = withFloor && this.map.floors.length > 1 ? `${it.floor} ` : '';
     return kindOf(it).describe(it, FloorIndex.of(floor), tag);
+  }
+
+  /** Where an item is: "2F Office" (its first point's callout). */
+  place(it: Item): string {
+    const floor = this.map && getFloor(this.map, it.floor);
+    if (!this.map || !floor) return '';
+    const tag = this.map.floors.length > 1 ? `${it.floor} ` : '';
+    return tag + FloorIndex.of(floor).describe(kindOf(it).points(it)[0]).text;
   }
 
   /** One phase: each player's items (position first, then routes, utility, notes), then the team's. */
@@ -57,6 +66,19 @@ export class CommsWriter {
       for (const l of lines) out.push(`  ${l.who}: ${l.parts.join('; ')}`);
     });
     if (s.notes.trim() && onlyPhase === undefined) out.push('', s.notes.trim());
+    const videos = this.videoLines(onlyPhase);
+    if (videos.length) out.push('', 'Videos:', ...videos);
     return out.join('\n');
+  }
+
+  /** Each video with its link: the strat's own list (for the whole strat), then those pinned on the map. */
+  private videoLines(onlyPhase?: number): string[] {
+    const line = (v: VideoLink, where = '') => `  ${videoTitle(v)}${where}: ${Video.read(v.url, v.start)?.watchUrl ?? v.url}`;
+    const own = onlyPhase === undefined ? this.strat.videos.map(v => line(v)) : [];
+    const pinned = this.strat.phases.flatMap((ph, i) => onlyPhase !== undefined && onlyPhase !== i ? [] : ph.items.flatMap(it => {
+      const v = kindOf(it).video(it);
+      return v ? [line(v, ` (${ph.name}, ${this.place(it)})`)] : [];
+    }));
+    return [...own, ...pinned];
   }
 }
