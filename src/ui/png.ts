@@ -6,6 +6,7 @@ import { kindOf } from '../model/kinds';
 import { sideName, type Strat } from '../model/strat';
 import { SVG_NS, s } from './dom';
 import { arrowDefs, color, paintItem, paintSites } from './paint';
+import { FONTS, HIGHLIGHT, INK, PAPER } from './theme';
 
 const SCALE = 2;
 const PANEL = 420;
@@ -48,44 +49,52 @@ export async function renderPng(strat: Strat, map: GameMap, floor: Floor, phase:
     canvas.height = H * SCALE;
     const ctx = canvas.getContext('2d')!;
     ctx.scale(SCALE, SCALE);
-    ctx.fillStyle = '#0f1012';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = INK;
+    ctx.fillRect(0, 0, floor.w, H);
     ctx.drawImage(bg, 0, 0, floor.w, floor.h);
     ctx.drawImage(overlay, 0, 0, floor.w, floor.h);
 
-    // the text panel
-    let y = 34;
+    // the text panel: a page of the playbook
+    ctx.fillStyle = PAPER.bg;
+    ctx.fillRect(floor.w, 0, PANEL, H);
+    let y = 40;
     const x = floor.w + 24, width = PANEL - 44;
     const site = map.sites.find(t => t.id === strat.site);
-    ctx.fillStyle = '#e6e8eb';
-    ctx.font = "700 30px 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif";
-    for (const l of wrap(ctx, strat.name, width)) { ctx.fillText(l, x, y); y += 32; }
-    ctx.font = "500 17px Barlow, Arial, sans-serif";
-    ctx.fillStyle = '#9aa0a8';
+    ctx.fillStyle = PAPER.text;
+    ctx.font = `800 30px ${FONTS.display}`;
+    for (const l of wrap(ctx, strat.name, width)) { ctx.fillText(l, x, y); y += 33; }
+    ctx.font = `500 17px ${FONTS.body}`;
+    ctx.fillStyle = PAPER.muted;
     const sub = `${map.name} · ${sideName(strat.side)}${site ? ` · ${site.name}` : ''}`;
     for (const l of wrap(ctx, sub, width)) { ctx.fillText(l, x, y); y += 22; }
-    ctx.fillStyle = '#f7a800';
-    ctx.font = "600 22px 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif";
-    y += 12;
-    ctx.fillText(`${strat.phases[phase].name} · ${floor.name}`, x, y);
-    y += 26;
+    y += 16;
+    ctx.font = `700 20px ${FONTS.display}`;
+    const heading = `${strat.phases[phase].name} · ${floor.name}`;
+    ctx.fillStyle = HIGHLIGHT;
+    ctx.fillRect(x - 4, y - 15, Math.min(width, ctx.measureText(heading).width) + 8, 21);
+    ctx.fillStyle = PAPER.text;
+    ctx.fillText(heading, x, y);
+    y += 30;
     for (const line of new CommsWriter(strat).phaseLines(strat.phases[phase])) {
       if (y > H - 30) break;
       ctx.fillStyle = color(line.p);
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(x + 6, y - 5, 6, 0, Math.PI * 2);
+      ctx.arc(x + 6, y - 6, 6, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#e6e8eb';
-      ctx.font = "600 19px 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif";
+      ctx.stroke();
+      ctx.fillStyle = PAPER.text;
+      ctx.font = `700 19px ${FONTS.display}`;
       ctx.fillText(line.who, x + 20, y);
       y += 22;
-      ctx.font = "400 15px Barlow, Arial, sans-serif";
-      ctx.fillStyle = '#c9cdd2';
+      ctx.font = `400 15px ${FONTS.body}`;
+      ctx.fillStyle = PAPER.soft;
       for (const part of line.parts) for (const l of wrap(ctx, part, width - 20)) { ctx.fillText(l, x + 20, y); y += 19; }
       y += 8;
     }
-    ctx.fillStyle = '#6b7079';
-    ctx.font = "400 12px Barlow, Arial, sans-serif";
+    ctx.fillStyle = PAPER.muted;
+    ctx.font = `400 12px ${FONTS.body}`;
     ctx.fillText("Floor art: R6Calls, on Ubisoft's maps. Made with R6 Strats.", x, H - 14);
     return await new Promise<Blob>((ok, fail) => canvas.toBlob(b => (b ? ok(b) : fail(new Error('toBlob'))), 'image/png'));
   } finally {

@@ -5,6 +5,7 @@ import { LIMITS } from '../../model/limits';
 import { sideName } from '../../model/strat';
 import { bindEdit, EditorPart } from '../component';
 import { clear, h } from '../dom';
+import { logo } from '../theme';
 import type { Services } from '../view';
 import { EXPORTERS } from './exporters';
 
@@ -20,7 +21,7 @@ export class Header extends EditorPart {
     this.name = h('input', { id: 'strat-name', class: 'title-input', maxlength: LIMITS.name, 'aria-label': 'Strat name', disabled: ro });
     bindEdit(state, this.name, v => state.setName(v));
     this.el.append(
-      h('button', { id: 'back', class: 'ghost', onclick: () => services.nav.library() }, '← Strats'),
+      h('button', { id: 'back', class: 'ghost', 'aria-label': 'Back to strats', onclick: () => services.nav.library() }, logo(26), 'Strats'),
       h('div', { class: 'title' }, this.name, this.meta),
       h('div', { class: 'actions' },
         ro ? null : [this.undo, this.redo],

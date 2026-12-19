@@ -5,6 +5,7 @@ import type { Invite } from '../../model/team-client';
 import { encodeInvite, decodeInvite } from '../../model/team-client';
 import { TeamError } from '../../model/team-crypto';
 import { clear, copyText, download, h } from '../dom';
+import { logo } from '../theme';
 import { View, type Services } from '../view';
 
 const AGO = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
@@ -25,7 +26,7 @@ export class TeamView extends View {
     this.el = h('div', { class: 'team-page' },
       h('header', { class: 'lib-head band' },
         h('button', { class: 'small', id: 'team-back', onclick: () => services.nav.library() }, '← Strats'),
-        h('h1', {}, 'Team strat book'),
+        h('div', { class: 'brand' }, logo(48), h('h1', {}, 'Team ', h('span', { class: 'mark' }, 'strat book'))),
         h('p', { class: 'lede' }, 'One book of strats your whole team sees and edits. It lives on a small server your team deploys, end-to-end encrypted: the server stores only scrambled data it cannot read.')),
       h('div', { class: 'band' }, this.body));
     this.own(services.team.on(e => { if (e.kind === 'status' || e.kind === 'changed') this.render(); }));

@@ -3,6 +3,7 @@
 import { BookCodec } from '../../model/codecs';
 import { copyStrat, type Strat } from '../../model/strat';
 import { clear, download, h } from '../dom';
+import { logo } from '../theme';
 import { View, type Services } from '../view';
 import { ImportBox } from './import-box';
 import { NewStratForm } from './new-strat-form';
@@ -59,7 +60,7 @@ export class LibraryView extends View {
     const imports = new ImportBox({ opened: keep, previewed: s => nav.preview(s), saved: keepAll, failed: notify }, services.assets);
     this.el = h('div', { class: 'library' },
       h('header', { class: 'lib-head band' },
-        h('h1', {}, 'R6 Strats'),
+        h('div', { class: 'brand' }, logo(48), h('h1', {}, 'R6 ', h('span', { class: 'mark' }, 'Strats'))),
         h('p', { class: 'lede' }, 'Plan strats on maps that know their callouts. Saved in this browser; share by link or file.')),
       h('section', { class: 'new band' }, h('h2', {}, 'New strat'), this.form.el, imports.el),
       h('div', { class: 'band' }, this.teamLine, this.teamList.el, this.list.el,

@@ -226,6 +226,24 @@ describe('the structure holds', () => {
     expect(wrangler.replace(/\s+/g, ' '), 'the team server must keep no logs or traces').toContain('"observability": { "enabled": false');
   });
 
+  it('keeps a look of its own, apart from the other R6 tools', () => {
+    // R6 Callout Drill, the stats apps and the dissect report are dark, in Barlow or IBM Plex, with
+    // amber, copper or cyan. This app is a paper playbook (src/ui/theme.ts); don't borrow theirs.
+    const LOOK = ['src/styles.css', 'src/fonts.css', 'index.html', 'src/ui/theme.ts', 'src/ui/paint.ts', 'src/ui/png.ts'];
+    const THEIRS = ['Barlow', 'IBM Plex', '#0f1012', '#f7a800', '#111718', '#d49353', '#72bcb2', '#080e19', '#52d5f2', '#0d1117', '#54d6e8'];
+    for (const path of LOOK) {
+      const text = readFileSync(join(ROOT, path), 'utf8').replace(/^\/\*[\s\S]*?\*\/|^\/\/.*$/gm, '');
+      for (const mark of THEIRS) expect(text.toLowerCase().includes(mark.toLowerCase()), `${path} uses ${mark}, part of another R6 tool's look`).toBe(false);
+    }
+    // the colours drawn in SVG and the PNG are the page's own
+    const css = readFileSync(join(ROOT, 'src/styles.css'), 'utf8').toLowerCase();
+    const theme = readFileSync(join(ROOT, 'src/ui/theme.ts'), 'utf8');
+    for (const name of ['INK', 'HIGHLIGHT']) {
+      const value = new RegExp(`export const ${name} = '(#[0-9a-f]{6})'`).exec(theme)?.[1];
+      expect(value && css.includes(value), `${name} in src/ui/theme.ts must match a colour in src/styles.css`).toBeTruthy();
+    }
+  });
+
   it('ships the page with a strict Content Security Policy', () => {
     const config = readFileSync(join(ROOT, 'vite.config.ts'), 'utf8');
     for (const rule of ["default-src 'self'", "script-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'"]) {

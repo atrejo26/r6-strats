@@ -35,6 +35,16 @@ The layers only import downward. A layer may import itself and the layers before
   - Every file opens with a comment saying what it is for, and stays under 400 lines.
   - No `any`, no `@ts-ignore`, no `console`.
 
+## Look
+
+R6 Strats has its own look, so it's never mistaken for the other R6 tools (Callout Drill, the stats apps, the dissect report). They're dark, set in Barlow or IBM Plex, with amber, copper or cyan. This one is a coach's playbook:
+- ink on warm paper, with a highlighter (`--hl`) for primary actions, the selection on the board and the logo, and a blue ink (`--accent`) for links and notices;
+- Bricolage Grotesque for headings, Instrument Sans for text, JetBrains Mono for codes; all self-hosted;
+- rounded controls, pills for choices that go together, a faint dot grid behind the page;
+- light by default, dark when the device asks (`prefers-color-scheme`), the floor plan always on a dark slate.
+
+The page's colours are the variables at the top of `src/styles.css`. The colours SVG and the PNG export draw with are in `src/ui/theme.ts`, and must match. The structure test fails if a style file uses another R6 tool's fonts or signature colours.
+
 ## Built-in testing
 
 ```sh

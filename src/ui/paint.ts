@@ -5,11 +5,13 @@ import { COLORS, TEAM_COLOR, UTIL_BY_ID } from '../data/catalog';
 import type { Item, ItemKey, NoteItem, OpItem, Player, RouteItem, UtilItem, VideoItem } from '../model/strat';
 import { videoTitle } from '../model/video';
 import { s } from './dom';
+import { FONTS, HIGHLIGHT, INK } from './theme';
 
 export const color = (p: number | null): string => (p === null ? TEAM_COLOR : COLORS[p] ?? TEAM_COLOR);
 
-const FONT = "'Barlow Condensed', 'Arial Narrow', Arial, sans-serif";
-const INK = '#0b0c0e';
+const FONT = FONTS.display;
+/** What marks the selected item: a highlighter outline. */
+const SELECTED = HIGHLIGHT;
 const px = (floor: Floor, [x, y]: Pt): [number, number] => [x * floor.w, y * floor.h];
 
 /** Arrowheads in each player's colour, for routes. */
@@ -21,13 +23,13 @@ export function arrowDefs(): SVGDefsElement {
 
 function label(x: number, y: number, text: string, size: number, anchor = 'middle'): SVGTextElement {
   return s('text', {
-    x, y, 'font-size': size, 'font-family': FONT, 'font-weight': 600, 'text-anchor': anchor, 'dominant-baseline': 'central',
+    x, y, 'font-size': size, 'font-family': FONT, 'font-stretch': 'condensed', 'font-weight': 600, 'text-anchor': anchor, 'dominant-baseline': 'central',
     fill: '#fff', stroke: INK, 'stroke-width': size * 0.28, 'paint-order': 'stroke', 'stroke-linejoin': 'round',
   }, text);
 }
 
 function code(x: number, y: number, text: string, size: number, fill = INK): SVGTextElement {
-  return s('text', { x, y, 'font-size': size, 'font-family': FONT, 'font-weight': 700, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill }, text);
+  return s('text', { x, y, 'font-size': size, 'font-family': FONT, 'font-stretch': 'condensed', 'font-weight': 700, 'text-anchor': 'middle', 'dominant-baseline': 'central', fill }, text);
 }
 
 /** Up to two letters for a token: "Va" for Valkyrie, or the slot number. */
@@ -69,7 +71,7 @@ class OperatorPainter extends Painter<OpItem> {
     const [x, y] = px(floor, it.at);
     const pl = players[it.p];
     const out: SVGElement[] = [];
-    if (selected) out.push(s('circle', { cx: x, cy: y, r: r * 1.45, fill: 'none', stroke: '#fff', 'stroke-width': r * 0.22 }));
+    if (selected) out.push(s('circle', { cx: x, cy: y, r: r * 1.45, fill: 'none', stroke: SELECTED, 'stroke-width': r * 0.22 }));
     out.push(s('circle', { cx: x, cy: y, r, fill: color(it.p), stroke: INK, 'stroke-width': r * 0.2 }), code(x, y, initials(pl?.op ?? '', String(it.p + 1)), r * 0.95));
     if (!ghost && (pl?.op || pl?.name)) out.push(label(x, y + r * 1.75, pl.op || pl.name, r * 0.85));
     return out;
@@ -83,7 +85,7 @@ class RoutePainter extends Painter<RouteItem> {
     const points = it.pts.map(q => px(floor, q).join(',')).join(' ');
     const line = { points, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
     const out: SVGElement[] = [];
-    if (selected) out.push(s('polyline', { ...line, stroke: '#fff', 'stroke-width': r * 0.75 }));
+    if (selected) out.push(s('polyline', { ...line, stroke: SELECTED, 'stroke-width': r * 0.75 }));
     out.push(s('polyline', { ...line, stroke: color(it.p), 'stroke-width': r * 0.42, 'marker-end': `url(#arrow${it.p ?? COLORS.length})` }));
     // a wide invisible line, easier to click
     if (interactive) out.push(s('polyline', { ...line, stroke: 'transparent', 'stroke-width': r * 1.6, 'pointer-events': 'stroke' }));
@@ -99,7 +101,7 @@ class UtilityPainter extends Painter<UtilItem> {
     const def = UTIL_BY_ID.get(it.u);
     const d = r * 0.95, turn = `rotate(45 ${x} ${y})`;
     const out: SVGElement[] = [];
-    if (selected) out.push(s('rect', { x: x - d * 1.4, y: y - d * 1.4, width: d * 2.8, height: d * 2.8, fill: 'none', stroke: '#fff', 'stroke-width': r * 0.2, transform: turn }));
+    if (selected) out.push(s('rect', { x: x - d * 1.4, y: y - d * 1.4, width: d * 2.8, height: d * 2.8, fill: 'none', stroke: SELECTED, 'stroke-width': r * 0.2, transform: turn }));
     out.push(
       s('rect', { x: x - d, y: y - d, width: d * 2, height: d * 2, rx: d * 0.2, fill: color(it.p), stroke: INK, 'stroke-width': r * 0.18, transform: turn }),
       code(x, y, def?.code ?? '?', r * (def && def.code.length > 1 ? 0.72 : 0.9)),
@@ -117,7 +119,7 @@ class NotePainter extends Painter<NoteItem> {
     const text = it.text.length > 32 ? `${it.text.slice(0, 31)}…` : it.text;
     return [
       s('path', { d: `M${x} ${y}l${-r * 0.55} ${-r * 0.9}h${r * 1.1}z`, fill: c, stroke: INK, 'stroke-width': r * 0.12 }),
-      s('circle', { cx: x, cy: y - r * 1.25, r: r * 0.62, fill: c, stroke: selected ? '#fff' : INK, 'stroke-width': r * (selected ? 0.25 : 0.12) }),
+      s('circle', { cx: x, cy: y - r * 1.25, r: r * 0.62, fill: c, stroke: selected ? SELECTED : INK, 'stroke-width': r * (selected ? 0.25 : 0.12) }),
       label(x + r * 0.95, y - r * 1.25, text, r * 0.85, 'start'),
     ];
   }
@@ -131,7 +133,7 @@ class VideoPainter extends Painter<VideoItem> {
     const [x, y] = px(floor, it.at);
     const w = r * 1.5, hgt = r * 1.1, t = videoTitle(it);
     const out: SVGElement[] = [
-      s('rect', { x: x - w, y: y - hgt, width: w * 2, height: hgt * 2, rx: r * 0.35, fill: color(it.p), stroke: selected ? '#fff' : INK, 'stroke-width': r * (selected ? 0.28 : 0.16) }),
+      s('rect', { x: x - w, y: y - hgt, width: w * 2, height: hgt * 2, rx: r * 0.35, fill: color(it.p), stroke: selected ? SELECTED : INK, 'stroke-width': r * (selected ? 0.28 : 0.16) }),
       s('path', { d: `M${x - r * 0.38} ${y - r * 0.55}L${x + r * 0.6} ${y}L${x - r * 0.38} ${y + r * 0.55}z`, fill: INK }),
     ];
     if (!ghost) out.push(label(x + w + r * 0.35, y, t.length > 28 ? `${t.slice(0, 27)}…` : t, r * 0.85, 'start'));
