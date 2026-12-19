@@ -1,34 +1,44 @@
 import { describe, expect, it } from 'vitest';
-import { phaseLines, stratText } from '../../src/model/comms';
-import { createStrat, sanitize } from '../../src/model/strat';
-import { ARCHIVES, note, OFFICE, op, route, TUCK, util } from './helpers';
+import { CommsWriter, playerLabel } from '../../src/model/comms';
+import { createStrat } from '../../src/model/strat';
+import { sample } from './helpers';
 
-const s = sanitize((() => {
-  const x = createStrat('border', 'def', '4');
-  x.players[0].op = 'Valkyrie';
-  x.players[1] = { name: 'Bo', op: 'Mira', role: '' };
-  x.phases[0].items.push(
-    note(null, ARCHIVES, 'hold'),
-    util(1, 'shield', TUCK),
-    route(0, [OFFICE, TUCK, ARCHIVES]),
-    op(0, OFFICE),
-  );
-  return x;
-})())!;
+describe('CommsWriter', () => {
+  const s = sample();
+  const comms = new CommsWriter(s);
 
-describe('comms', () => {
   it('groups lines by player, operators first, team last', () => {
-    const lines = phaseLines(s, s.phases[0]);
+    const lines = comms.phaseLines(s.phases[0]);
     expect(lines.map(l => l.who)).toEqual(['Valkyrie', 'Mira (Bo)', 'Team']);
     expect(lines[0].parts).toEqual(['2F Office', '2F Office → Tuck → Archives']);
     expect(lines[1].parts).toEqual(['shield 2F Tuck in Archives']);
     expect(lines[2].parts).toEqual(['“hold” (2F Archives)']);
   });
 
-  it('writes the whole strat as text', () => {
-    const t = stratText(s);
+  it('writes the whole strat, or one phase, as text', () => {
+    const t = comms.text();
     expect(t).toContain('Border defence, Armory / Archives');
-    expect(t).toContain('Setup');
+    expect(t).toContain('Border · Defence · 2F Armory / Archives');
+    expect(t).toContain('Setup:');
     expect(t).toContain('Valkyrie: 2F Office');
+    const empty = createStrat('bank', 'atk', null);
+    empty.notes = 'go fast';
+    expect(new CommsWriter(empty).text()).toContain('(nothing placed)');
+    expect(new CommsWriter(empty).text()).toContain('go fast');
+    expect(new CommsWriter(empty).text(0)).not.toContain('go fast');
+  });
+
+  it('leaves the floor out on request, and says nothing for an unknown map', () => {
+    expect(comms.itemText(s.phases[0].items[0], false)).toBe('Office');
+    expect(new CommsWriter({ ...s, map: 'nowhere' }).text()).toBe('');
+    expect(new CommsWriter({ ...s, map: 'nowhere' }).itemText(s.phases[0].items[0])).toBe('');
+  });
+
+  it('labels players by operator, name, or slot', () => {
+    const t = createStrat('bank', 'atk', null);
+    expect(playerLabel(t, 2)).toBe('Player 3');
+    t.players[2].name = 'Ana';
+    expect(playerLabel(t, 2)).toBe('Ana');
+    expect(playerLabel(t, null)).toBe('Team');
   });
 });

@@ -46,10 +46,6 @@ export function getFloor(map: GameMap, name: string): Floor | undefined {
   return map.floors.find(f => f.name === name);
 }
 
-export function getCallout(floor: Floor, id: string | undefined): Callout | undefined {
-  return id ? floor.callouts.find(c => c.id === id) : undefined;
-}
-
 export function imageUrl(floor: Floor): string {
   return import.meta.env.BASE_URL + floor.image;
 }

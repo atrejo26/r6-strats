@@ -23,7 +23,7 @@ export const ROLES = {
 export type Side = 'atk' | 'def';
 
 /** One kind of marker on the board, shown as a diamond with a short code. */
-export interface UtilKind {
+export interface UtilDef {
   id: string;
   label: string;
   code: string;   // 1-2 letters drawn in the marker
@@ -31,7 +31,7 @@ export interface UtilKind {
   wall?: true;    // sits on a wall or floor: named after the rooms either side
 }
 
-export const UTILITY: UtilKind[] = [
+export const UTILITY: UtilDef[] = [
   { id: 'reinforce', label: 'Reinforce', code: 'R', side: 'def', wall: true },
   { id: 'rotate', label: 'Rotation hole', code: 'RH', side: 'def', wall: true },
   { id: 'shield', label: 'Shield', code: 'S', side: 'def' },
@@ -53,7 +53,7 @@ export const UTILITY: UtilKind[] = [
 
 export const UTIL_BY_ID = new Map(UTILITY.map(u => [u.id, u]));
 
-export function utilityFor(side: Side): UtilKind[] {
+export function utilityFor(side: Side): UtilDef[] {
   return UTILITY.filter(u => u.side === side || u.side === 'any');
 }
 

@@ -25,14 +25,34 @@ Needs Node 22.
 ```sh
 npm install
 npm run dev        # http://localhost:5173
-npm run build      # type check, then build to dist/
-npm test           # unit tests (Vitest)
+npm run build      # type check (app and tests), then build to dist/
+npm test           # unit, contract and structure tests (Vitest)
+npm run coverage   # the same, held to coverage floors
 npm run e2e        # build, then browser tests (Playwright)
+npm run bench      # geometry and comms benchmarks
+npm run check      # everything CI runs: build, coverage, browser tests
 ```
 
 `npm run e2e` runs Chromium by default. Set `BROWSERS=chromium,firefox,webkit` to run more (CI runs all three).
 
 The site is static. `dist/` can be hosted anywhere, and `.github/workflows/pages.yml` deploys it to GitHub Pages from `main` once **Settings → Pages → Source** is set to **GitHub Actions**.
+
+## How the code is built
+
+The code is object-oriented and follows SOLID principles, in layers that only import downward. [CLAUDE.md](CLAUDE.md) has the full rules, and `tests/unit/structure.test.ts` enforces them.
+
+- `src/data`: the map data and the operator and utility catalog.
+- `src/model`:
+  - strats, and one `ItemKind` class per kind of item (operator, route, utility, note);
+  - `FloorIndex` for callout lookups;
+  - `sanitize()`, the single gate for untrusted input;
+  - the link and file codecs, and the comms text;
+  - the `StratRepository` interface.
+- `src/editor`: `EditorState`, which owns everything the editor knows, plus one class per tool, the keyboard shortcuts and the viewport. It uses no DOM, so it's unit-tested in Node.
+- `src/ui`: the screens (`View`s) and their parts (`Component`s), the painters that draw items, and the PNG export.
+- `src/app`: the routes and the app shell, the only code that touches the address and browser storage.
+
+Adding something means adding a class and its entry in a registry: a kind of item, a tool, an exporter or a screen. The tests fail if one is left out.
 
 ## Map data
 

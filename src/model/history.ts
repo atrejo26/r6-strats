@@ -1,35 +1,32 @@
-// Undo and redo for one editing session, as snapshots of the strat.
+// Undo and redo for one editing session, as snapshots of the strat (JSON text, so a snapshot
+// can't be changed by later edits and costs one string).
 import type { Strat } from './strat';
 
 export class History {
   private past: string[] = [];
   private future: string[] = [];
-  constructor(private limit = 200) {}
 
-  /** Record the state before a change. */
-  push(s: Strat): void {
-    this.past.push(JSON.stringify(s));
+  constructor(private readonly limit = 200) {}
+
+  /** Records the state before a change. */
+  push(s: Strat | string): void {
+    this.past.push(typeof s === 'string' ? s : JSON.stringify(s));
     if (this.past.length > this.limit) this.past.shift();
     this.future = [];
   }
 
-  /** Forget the last push (a change that turned out to change nothing). */
-  drop(): void {
-    this.past.pop();
-  }
-
   undo(current: Strat): Strat | null {
     const prev = this.past.pop();
-    if (!prev) return null;
+    if (prev === undefined) return null;
     this.future.push(JSON.stringify(current));
-    return JSON.parse(prev);
+    return JSON.parse(prev) as Strat;
   }
 
   redo(current: Strat): Strat | null {
     const next = this.future.pop();
-    if (!next) return null;
+    if (next === undefined) return null;
     this.past.push(JSON.stringify(current));
-    return JSON.parse(next);
+    return JSON.parse(next) as Strat;
   }
 
   get canUndo(): boolean { return this.past.length > 0; }

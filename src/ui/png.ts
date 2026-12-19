@@ -1,10 +1,11 @@
 // A phase on one floor as a PNG: the floor with its items, and the comms text beside
 // it, ready to drop into Discord or a slide deck.
 import { imageUrl, type Floor, type GameMap } from '../data/maps';
-import { phaseLines } from '../model/comms';
-import type { Strat } from '../model/strat';
+import { CommsWriter } from '../model/comms';
+import { kindOf } from '../model/kinds';
+import { sideName, type Strat } from '../model/strat';
 import { SVG_NS, s } from './dom';
-import { arrowDefs, color, drawItem, drawSites } from './draw';
+import { arrowDefs, color, paintItem, paintSites } from './paint';
 
 const SCALE = 2;
 const PANEL = 420;
@@ -29,11 +30,14 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): strin
   return out;
 }
 
-export async function exportPng(strat: Strat, map: GameMap, floor: Floor, phase: number): Promise<Blob> {
+/** The PNG for one phase on one floor. */
+export async function renderPng(strat: Strat, map: GameMap, floor: Floor, phase: number): Promise<Blob> {
   const r = Math.max(floor.w, floor.h) / 70;
   const svg = s('svg', { xmlns: SVG_NS, width: floor.w, height: floor.h, viewBox: `0 0 ${floor.w} ${floor.h}` },
-    arrowDefs(), drawSites(map, floor, strat.site, r * 0.8),
-    strat.phases[phase].items.filter(i => i.floor === floor.name).map(it => drawItem(strat, floor, it, { r })));
+    arrowDefs(), paintSites(map, floor, strat.site, r * 0.8),
+    strat.phases[phase].items.filter(i => i.floor === floor.name)
+      .sort((a, b) => kindOf(a).drawOrder - kindOf(b).drawOrder)
+      .map(it => paintItem(it, floor, { r, players: strat.players })));
   const overlayUrl = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' }));
   try {
     const [bg, overlay] = await Promise.all([loadImage(imageUrl(floor)), loadImage(overlayUrl)]);
@@ -58,14 +62,14 @@ export async function exportPng(strat: Strat, map: GameMap, floor: Floor, phase:
     for (const l of wrap(ctx, strat.name, width)) { ctx.fillText(l, x, y); y += 32; }
     ctx.font = "500 17px Barlow, Arial, sans-serif";
     ctx.fillStyle = '#9aa0a8';
-    const sub = `${map.name} · ${strat.side === 'atk' ? 'Attack' : 'Defence'}${site ? ` · ${site.name}` : ''}`;
+    const sub = `${map.name} · ${sideName(strat.side)}${site ? ` · ${site.name}` : ''}`;
     for (const l of wrap(ctx, sub, width)) { ctx.fillText(l, x, y); y += 22; }
     ctx.fillStyle = '#f7a800';
     ctx.font = "600 22px 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif";
     y += 12;
     ctx.fillText(`${strat.phases[phase].name} · ${floor.name}`, x, y);
     y += 26;
-    for (const line of phaseLines(strat, strat.phases[phase])) {
+    for (const line of new CommsWriter(strat).phaseLines(strat.phases[phase])) {
       if (y > H - 30) break;
       ctx.fillStyle = color(line.p);
       ctx.beginPath();

@@ -19,10 +19,12 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Known vulnerabilities in what ships
+        run: npm audit --omit=dev --audit-level=moderate
       - name: Type check and build
         run: npm run build
-      - name: Unit tests
-        run: npm test
+      - name: Unit, contract and structure tests, with coverage floors
+        run: npm run coverage
       - name: Install browsers
         run: npx playwright install --with-deps chromium firefox webkit
       - name: End-to-end tests (Chromium, Firefox, WebKit)

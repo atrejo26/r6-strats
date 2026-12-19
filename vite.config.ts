@@ -28,5 +28,17 @@ export default defineConfig({
   base: './',
   plugins: [csp()],
   build: { assetsInlineLimit: 0, target: 'es2022' },
-  test: { include: ['tests/unit/**/*.test.ts'], environment: 'node' },
+  test: {
+    include: ['tests/unit/**/*.test.ts'],
+    benchmark: { include: ['tests/bench/**/*.bench.ts'] },
+    environment: 'node',
+    // The layers that run without a browser are held to coverage floors by unit tests
+    // (tools/coverage_floor.mjs); the DOM layers (src/ui, src/app) are covered by tests/e2e.
+    coverage: {
+      provider: 'v8',
+      include: ['src/data/**', 'src/model/**', 'src/editor/**', 'src/app/routes.ts'],
+      reporter: ['text', 'json-summary'],
+      reportsDirectory: 'coverage',
+    },
+  },
 });

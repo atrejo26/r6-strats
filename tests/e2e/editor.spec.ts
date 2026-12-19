@@ -124,3 +124,24 @@ test('PNG and file exports download under the page CSP', async ({ page }) => {
   expect(json.map).toBe('border');
   expect(errors).toEqual([]);
 });
+
+test('the built page carries its CSP and breaks none of it', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { cspViolations: string[] }).cspViolations = [];
+    document.addEventListener('securitypolicyviolation', e => (window as unknown as { cspViolations: string[] }).cspViolations.push(`${e.violatedDirective} ${e.blockedURI}`));
+  });
+  await newStrat(page, 'border', 'def', '4');
+  const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+  expect(csp).toContain("script-src 'self'");
+  expect(csp).not.toContain('unsafe');
+  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
+  await page.click('[data-tool="op"]');
+  await tap(page, 0.69, 0.42);
+  await page.click('[data-tool="note"]');
+  await page.fill('#note-text', '<img src=x onerror=alert(1)>');
+  await tap(page, 0.58, 0.26);
+  await expect(page.locator('#comms')).toContainText('<img src=x onerror=alert(1)>');
+  expect(await page.locator('#comms img').count()).toBe(0);
+  await Promise.all([page.waitForEvent('download'), page.click('#png')]);
+  expect(await page.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)).toEqual([]);
+});
