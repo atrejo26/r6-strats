@@ -100,7 +100,7 @@ npm run check      # build, coverage and browser tests: run before pushing
 - **Frames come only from video players.** The CSP's `frame-src` is built from `VIDEO_PROVIDERS`. Players load in a sandboxed `<iframe>` (scripts, full screen, popups to their own site); they get the page's origin as referrer (YouTube refuses to play without it) and nothing more. Other links open with `rel="noopener noreferrer"`.
 - **Pictures stay on the device.** Slide pictures go to IndexedDB (`AssetStore`) after being redrawn at most 1600 px wide; phases name them by id. Links and the team book never carry them.
 - **Ids come from `crypto.getRandomValues`.** Ids read from input must match `[A-Za-z0-9_-]{1,40}`.
-- **CI runs `npm audit --omit=dev --audit-level=moderate`.** Dependabot keeps npm and Actions current. Dependencies are pinned to exact versions.
+- **CI runs `npm audit --omit=dev --audit-level=moderate`.** Dependabot keeps npm and Actions current; major versions of the test and build tools are upgraded by hand (see `.github/dependabot.yml`). Dependencies are pinned to exact versions.
 - **Never commit secrets.** Don't put people's names or emails in data or tests.
 
 ## Data

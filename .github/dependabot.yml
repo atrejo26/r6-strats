@@ -1,3 +1,8 @@
+# Weekly updates. Minor and patch versions of the test and build tools come as
+# one PR. Major versions of those tools change their APIs (Vitest 5 rewrote
+# benchmarks; TypeScript 7 has no compiler API, which the structure test reads),
+# so they are upgraded by hand with `npm run check`, not by Dependabot.
+# @types/node follows the Node version CI runs (22).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -7,6 +12,20 @@ updates:
     groups:
       dev-tools:
         dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      - dependency-name: vite
+        update-types: [version-update:semver-major]
+      - dependency-name: vitest
+        update-types: [version-update:semver-major]
+      - dependency-name: "@vitest/*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "@playwright/test"
+        update-types: [version-update:semver-major]
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
