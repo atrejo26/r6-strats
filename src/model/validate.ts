@@ -24,7 +24,9 @@ function phase(x: Record<string, unknown>, map: GameMap): Phase {
     const key = kindOf(i).uniqueKey(i);
     return key === null || (!seen.has(key) && !!seen.add(key));
   }).reverse();
-  return { name: str(x.name, LIMITS.phaseName).trim() || 'Phase', items: kept };
+  const ph: Phase = { name: str(x.name, LIMITS.phaseName).trim() || 'Phase', items: kept };
+  if (isId(x.ref)) ph.ref = x.ref;
+  return ph;
 }
 
 function videos(x: unknown): StratVideo[] {

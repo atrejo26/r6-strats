@@ -1,6 +1,7 @@
 // The app shell: reads the address, shows the screen for it, and moves between screens. This is
 // the only code that reads or changes the address (tests/unit/structure.test.ts checks).
 import { LinkCodec } from '../model/codecs';
+import type { AssetStore } from '../model/assets';
 import type { StratRepository } from '../model/store';
 import type { Strat } from '../model/strat';
 import { toast } from '../ui/dom';
@@ -15,13 +16,13 @@ export class App {
   private readonly links = new LinkCodec();
   private readonly services: Services;
 
-  constructor(private readonly root: HTMLElement, repository: StratRepository) {
+  constructor(private readonly root: HTMLElement, repository: StratRepository, assets: AssetStore) {
     const nav: Navigator = {
       library: () => this.go({ kind: 'library' }),
       edit: id => this.go({ kind: 'edit', id }),
       preview: s => { this.previewed = s; this.go({ kind: 'shared' }); },
     };
-    this.services = { repository, nav, notify: toast, pageUrl: () => location.href.split('#')[0] };
+    this.services = { repository, assets, nav, notify: toast, pageUrl: () => location.href.split('#')[0] };
   }
 
   start(): void {

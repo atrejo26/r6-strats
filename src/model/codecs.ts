@@ -31,10 +31,11 @@ export class LinkCodec implements StratCodec {
   static readonly MAX_DATA = 16_000;     // characters after "s="
   static readonly MAX_JSON = 1_000_000;  // bytes once inflated
 
-  /** What a link carries: the strat without its local id or anchors (rebuilt when opened). */
+  /** What a link carries: the strat without its local id, anchors (rebuilt when opened) or pictures. */
   static shareable(s: Strat): unknown {
     const { id: _id, ...rest } = s;
-    return { ...rest, phases: rest.phases.map(ph => ({ ...ph, items: ph.items.map(it => kindOf(it).bare(it)) })) };
+    // a phase's reference picture stays on the device that imported it
+    return { ...rest, phases: rest.phases.map(ph => ({ name: ph.name, items: ph.items.map(it => kindOf(it).bare(it)) })) };
   }
 
   encode(s: Strat): string {
@@ -82,5 +83,30 @@ export class FileCodec implements StratCodec {
     } catch {
       return null;
     }
+  }
+}
+
+/** Many strats in one .json file: a backup of everything, or a deck's worth to pass round a team. */
+export class BookCodec {
+  static readonly KIND = 'r6-strats-book';
+  static readonly MAX_BYTES = 20_000_000;
+  static readonly MAX_STRATS = 1000;
+
+  encode(strats: readonly Strat[]): string {
+    return JSON.stringify({ kind: BookCodec.KIND, v: 1, strats });
+  }
+
+  /** The strats in a file: every strat in a book, or the one strat in a strat file; empty for anything else. */
+  decode(text: string): Strat[] {
+    if (text.length > BookCodec.MAX_BYTES) return [];
+    let raw: unknown;
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      return [];
+    }
+    const book = typeof raw === 'object' && raw !== null && (raw as { kind?: unknown }).kind === BookCodec.KIND ? (raw as { strats?: unknown }).strats : null;
+    const list = Array.isArray(book) ? book.slice(0, BookCodec.MAX_STRATS) : [raw];
+    return list.map(sanitize).filter((s): s is Strat => !!s);
   }
 }

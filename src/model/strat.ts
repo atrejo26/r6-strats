@@ -18,7 +18,8 @@ export interface VideoItem extends ItemBase, VideoLink { k: 'video'; p: number |
 export type Item = OpItem | RouteItem | UtilItem | NoteItem | VideoItem;
 export type ItemKey = Item['k'];
 
-export interface Phase { name: string; items: Item[] }
+/** A phase. `ref` names a picture kept on this device (from imported slides) to redraw it from. */
+export interface Phase { name: string; items: Item[]; ref?: string }
 
 /** A video in the strat's own list: one that explains the whole strat rather than one spot. */
 export interface StratVideo extends VideoLink { id: string }

@@ -138,6 +138,23 @@ textarea { resize: vertical; line-height: 1.4; }
 .dialog#video-dialog { width: min(960px, 94vw); }
 .video-frame { position: relative; aspect-ratio: 16 / 9; background: #000; }
 .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.ref { margin: 4px 0 8px; }
+.ref-head { display: flex; justify-content: space-between; align-items: center; }
+.ref-head h2 { margin: 8px 0; }
+.ref img { display: block; max-width: 100%; max-height: 60vh; border: 1px solid var(--line); }
+.import .hint { margin-top: 8px; }
+.dialog.wide { width: min(980px, 94vw); }
+.plan { list-style: none; margin: 0; padding: 0; max-height: 62vh; overflow-y: auto; border-top: 1px solid var(--line); }
+.plan-row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.thumb { width: 140px; height: 80px; object-fit: contain; background: var(--plate); border: 1px solid var(--line); }
+.empty-thumb { display: grid; place-items: center; color: var(--muted); font-size: 13px; }
+.plan-fields { display: grid; gap: 6px; }
+.plan-name { display: flex; gap: 8px; align-items: center; }
+.plan-name input[type=checkbox] { width: 20px; height: 20px; flex: 0 0 auto; min-height: 0; }
+.plan-name input[type=text], .plan-name input:not([type]) { flex: 1 1 auto; }
+.plan-where { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.plan-meta { color: var(--muted); font-size: 13px; }
+.dialog .row { gap: 8px; }
 #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px); background: var(--raised); border: 1px solid var(--line); padding: 10px 16px; border-radius: var(--r); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 20; max-width: 90vw; }
 #toast.show { opacity: 1; transform: translateX(-50%); }
 

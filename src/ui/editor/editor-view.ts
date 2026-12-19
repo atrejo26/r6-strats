@@ -12,6 +12,7 @@ import { CommsPanel, NotesField, StaleNote } from './comms-panel';
 import { Header } from './header';
 import { Inspector } from './inspector';
 import { PlayersPanel } from './players-panel';
+import { RefPanel } from './ref-panel';
 import { FloorTabs, PhaseTabs } from './tabs';
 import { ToolsPanel } from './tools-panel';
 import { VideosPanel } from './videos-panel';
@@ -34,10 +35,10 @@ export class EditorView extends View {
     const floors = new FloorTabs(st), phases = new PhaseTabs(st);
     const host = new URL(services.pageUrl()).hostname;
     const players = new PlayersPanel(st), inspector = new Inspector(st, host), comms = new CommsPanel(st, services);
-    const videos = new VideosPanel(st, host);
+    const videos = new VideosPanel(st, host), ref = new RefPanel(st, services.assets);
     const notes = new NotesField(st), stale = new StaleNote(st);
     const tools = readonly ? null : new ToolsPanel(st);
-    this.parts = [board, header, floors, phases, players, inspector, comms, videos, notes, stale, ...(tools ? [tools] : [])];
+    this.parts = [board, header, floors, phases, players, inspector, comms, videos, ref, notes, stale, ...(tools ? [tools] : [])];
     this.own(st.events.on('notice', msg => msg && services.notify(msg)));
 
     this.el = h('div', { class: 'editor' },
@@ -46,6 +47,7 @@ export class EditorView extends View {
         h('section', { class: 'board-col' },
           h('div', { class: 'board-top' }, floors.el, phases.el),
           board.el, board.readout,
+          ref.el,
           h('p', { class: 'credit' }, CREDIT)),
         h('aside', { class: 'panel' },
           readonly ? h('p', { class: 'banner' }, 'A shared strat. Nothing is saved until you save it to your strats.') : null,

@@ -1,6 +1,7 @@
 // A whole screen: the library, or the editor. The app shows one View at a time and disposes it
 // before showing the next. Views never import each other: they move between screens through the
 // Navigator they're given, so only the app knows about addresses (tests/unit/structure.test.ts).
+import type { AssetStore } from '../model/assets';
 import type { StratRepository } from '../model/store';
 import type { Strat } from '../model/strat';
 
@@ -11,9 +12,11 @@ export interface Navigator {
   preview(s: Strat): void;
 }
 
-/** What a view is given: where strats are kept, how to move between screens, how to tell the person something. */
+/** What a view is given: where strats and pictures are kept, how to move between screens, how to tell the person something. */
 export interface Services {
   repository: StratRepository;
+  /** Pictures kept on this device (from imported slides). */
+  assets: AssetStore;
   nav: Navigator;
   notify(message: string): void;
   /** The page's address without the #, for share links. */

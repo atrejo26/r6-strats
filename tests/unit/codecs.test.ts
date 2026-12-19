@@ -64,3 +64,18 @@ describe('FileCodec', () => {
     expect(codec.decode('{"v":1}')).toBeNull();
   });
 });
+
+describe('BookCodec', () => {
+  it('writes many strats to one file and reads them back, or reads a single strat file', async () => {
+    const { BookCodec, FileCodec } = await import('../../src/model/codecs');
+    const { sample } = await import('./helpers');
+    const book = new BookCodec();
+    const a = sample(), b = { ...sample(), name: 'Second' };
+    const back = book.decode(book.encode([a, b]));
+    expect(back.map(s => s.name)).toEqual([a.name, 'Second']);
+    expect(book.decode(new FileCodec().encode(a))).toHaveLength(1);
+    expect(book.decode('{"kind":"r6-strats-book","strats":[{"v":2}, 5]}')).toEqual([]);
+    expect(book.decode('not json')).toEqual([]);
+    expect(book.decode('x'.repeat(BookCodec.MAX_BYTES + 1))).toEqual([]);
+  });
+});
