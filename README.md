@@ -1,3 +1,70 @@
 # R6 Strats
 
 A strat planner for Rainbow Six Siege where the maps know their callouts.
+
+Most teams build strats in Google Slides: a screenshot of a blueprint, some arrows, a text box. R6 Strats replaces that with one page where you place operators, routes, utility and notes on the real floor plans, and every item is named by the callout it sits in. A route from Office through Tuck to Archives reads as **"2F Office → Tuck → Archives"**, and a reinforcement between two rooms reads as **"reinforce 2F Fountain / Office"**. That text is ready to paste into Discord or read out before the round.
+
+It is the sister project of [R6 Callout Drill](https://github.com/atrejo26/r6-callout-drill), and its map data comes from there.
+
+## What it does (v0.1)
+
+- **Strats library** in your browser: create one from a map, a side and a bomb site; duplicate it, delete it, find it by map.
+- **Editor**: 5 players (operator, name, role) plus a Team slot; tools for operator tokens, routes, utility (reinforce, rotate, shields, wires, cams, breach, smokes, flashes…) and notes; phases (Prep / Execute / Post-plant, or Setup / Round start / Retake) where each new phase starts from the last one's positions; floor tabs; zoom and pan; undo and redo; keyboard shortcuts (`1`–`5`, `T`, `V O R U N E`, `Ctrl+Z`, `Delete`, `Esc`, `Enter`).
+- **Comms panel**: each player's lines for the current phase, written in callouts.
+- **Sharing with no server**: the whole strat, compressed, goes in the link after `#s=` (a typical strat is about 1,100 characters). The part after `#` never reaches a web server. Whoever opens it sees a read-only copy and can save their own.
+- **Exports**: copy as text, a PNG of the floor with the comms beside it, or a `.json` file that can be opened again.
+- **Bomb sites** on every map, named in the editor (Border 2F Armory / Archives, and so on).
+- Works on phones: the floor plan stays at the top of the screen while the controls scroll under it.
+
+Everything a strat holds is validated when it is loaded, from storage, a link or a file. Text is never inserted as HTML, and the built page ships a strict Content Security Policy.
+
+## Running it
+
+Needs Node 22.
+
+```sh
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # type check, then build to dist/
+npm test           # unit tests (Vitest)
+npm run e2e        # build, then browser tests (Playwright)
+```
+
+`npm run e2e` runs Chromium by default. Set `BROWSERS=chromium,firefox,webkit` to run more (CI runs all three).
+
+The site is static. `dist/` can be hosted anywhere, and `.github/workflows/pages.yml` deploys it to GitHub Pages from `main` once **Settings → Pages → Source** is set to **GitHub Actions**.
+
+## Map data
+
+`src/data/maps.json` and `public/maps/*.webp` are generated; don't edit them by hand.
+
+- `tools/import_drill.py <path to r6-callout-drill>` copies the floor images and callouts from the drill, turns callout zones into floor-image coordinates, and adds full names and parent rooms. Run it again when the drill's data changes. It keeps the bomb sites already in `maps.json`.
+- `tools/extract_sites.py <dir of R6Calls map SVGs> [--check <dir>]` places the bomb sites. It reads the bomb positions from R6Calls' SVG layers, finds the orange bomb icons in the floor images, fits one to the other, and names each site after the rooms its bombs are in. Villa, Lair and Kafe 1B are placed by hand (see the `MANUAL` table) and Nighthaven 1F uses fitted positions because its images have no icons. `--check` writes images to look over.
+
+Both need Python 3 with `lxml`, `Pillow` and `opencv-python-headless`.
+
+Each item in a saved strat also stores the id of the callout it was placed in. If a later data update removes that callout, the editor flags the item so it can be checked.
+
+### Known gaps
+
+- R6Calls has updated some maps since the drill's images were made. On Villa, for example, the current SVG puts a site in the basement while the drill's image shows it on 1F. The app follows the images it ships.
+- The operator list is a set of suggestions; any name can be typed.
+
+## Credits
+
+- Floor art: [R6Calls](https://www.r6calls.com), built on Ubisoft's maps.
+- Callouts: Paltry's call sheets, via R6 Callout Drill.
+- Fonts: Barlow and Barlow Condensed (SIL Open Font License).
+
+Rainbow Six Siege is a trademark of Ubisoft. This is a fan project, not affiliated with Ubisoft or R6Calls.
+
+**Before a public launch:** ask R6Calls for permission to use their floor art and map layers in this app.
+
+## Roadmap
+
+- **Accounts and sync**: a small server so a team shares one strat book, with live edits.
+- **Teams**: a team's strats by map and site, with roles.
+- **Learn mode**: drill a strat's callouts with the drill's quiz.
+- **Command bar**: type "Valk Office → Tuck" to place things.
+- **More layers**: breakable walls, hatches and cameras from R6Calls' SVGs, so reinforcements snap to real walls.
+- More maps as the drill adds them.
