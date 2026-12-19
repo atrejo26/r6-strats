@@ -8,7 +8,7 @@
     "owner": "node --experimental-strip-types --disable-warning=ExperimentalWarning tools/owner.ts"
   },
   "devDependencies": {
-    "wrangler": "4.151.1"
+    "wrangler": "4.175.0"
   },
   "engines": {
     "node": ">=22.6"
