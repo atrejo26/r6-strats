@@ -1,7 +1,9 @@
 // The app shell: reads the address, shows the screen for it, and moves between screens. This is
 // the only code that reads or changes the address (tests/unit/structure.test.ts checks). It also
 // keeps a joined team book in step: on start, every 30 seconds while the page is shown, soon
-// after a change here, and when the page comes back into view.
+// after a change here, and when the page comes back into view. It applies the light or dark
+// theme the person picked.
+import type { Appearance } from '../model/appearance';
 import type { AssetStore } from '../model/assets';
 import { LinkCodec } from '../model/codecs';
 import type { StratRepository } from '../model/store';
@@ -12,6 +14,7 @@ import { toast } from '../ui/dom';
 import { EditorView } from '../ui/editor/editor-view';
 import { LibraryView } from '../ui/library/library-view';
 import { TeamView } from '../ui/team/team-view';
+import { applyTheme } from '../ui/theme';
 import type { Navigator, Services, View } from '../ui/view';
 import { hashFor, parseRoute, type Route } from './routes';
 
@@ -25,17 +28,19 @@ export class App {
   private readonly services: Services;
   private syncTimer = 0;
 
-  constructor(private readonly root: HTMLElement, repository: StratRepository, assets: AssetStore, private readonly team: TeamBook) {
+  constructor(private readonly root: HTMLElement, repository: StratRepository, assets: AssetStore, private readonly team: TeamBook, private readonly appearance: Appearance) {
     const nav: Navigator = {
       library: () => this.go({ kind: 'library' }),
       edit: id => this.go({ kind: 'edit', id }),
       preview: s => { this.previewed = s; this.go({ kind: 'shared' }); },
       team: () => this.go({ kind: 'team' }),
     };
-    this.services = { repository, team, assets, nav, notify: toast, pageUrl: () => location.href.split('#')[0] };
+    this.services = { repository, team, assets, appearance, nav, notify: toast, pageUrl: () => location.href.split('#')[0] };
   }
 
   start(): void {
+    applyTheme(this.appearance.theme);
+    this.appearance.on(applyTheme);
     window.addEventListener('hashchange', () => this.show());
     this.show();
     this.keepInStep();

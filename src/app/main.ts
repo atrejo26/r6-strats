@@ -1,8 +1,9 @@
-// Starts the app. The one place that picks real browser storage (local storage for strats and the
-// team book's copy, IndexedDB for pictures) and the network (src/app/http.ts), so everything else
+// Starts the app. The one place that picks real browser storage (local storage for strats, the
+// team book's copy and the theme, IndexedDB for pictures) and the network (src/app/http.ts), so everything else
 // takes a KeyValueStorage, StratRepository, AssetStore or Http and can be tested without them.
 import '../fonts.css';
 import '../styles.css';
+import { Appearance } from '../model/appearance';
 import { keepable, MemoryAssets, refsIn, type AssetStore, type StoredImage } from '../model/assets';
 import { Books } from '../model/books';
 import { newId } from '../model/parse';
@@ -89,5 +90,5 @@ if (root) {
   const assets: AssetStore = typeof indexedDB === 'undefined' ? new MemoryAssets() : new IdbAssets();
   // pictures no strat uses any more (the strat was deleted) are let go
   void assets.prune(refsIn(books.list()));
-  new App(root, books, assets, team).start();
+  new App(root, books, assets, team, new Appearance(storage)).start();
 }

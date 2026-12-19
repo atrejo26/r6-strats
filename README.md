@@ -21,7 +21,7 @@ It is the sister project of [R6 Callout Drill](https://github.com/atrejo26/r6-ca
 - **Exports**: copy as text (with video links), a PNG of the floor with the comms beside it, or a `.json` file that can be opened again.
 - **Bomb sites** on every map, named in the editor (Border 2F Armory / Archives, and so on).
 - Works on phones: the floor plan stays at the top of the screen while the controls scroll under it.
-- **A look of its own**: a coach's playbook, ink on warm paper with a highlighter, so it's never mistaken for Callout Drill or the stats apps (all dark, in amber, copper or cyan). It follows your device's light or dark setting.
+- **A look of its own**: a coach's playbook with a highlighter accent, so it's never mistaken for Callout Drill or the stats apps (amber, copper or cyan). Dark by default; the Light / Dark switch on every screen is remembered in this browser.
 
 Everything a strat holds is validated when it is loaded, from storage, a link, a file, a deck or the team book. Text is never inserted as HTML, and the built page ships a strict Content Security Policy: frames only from the video players above, connections only to a team book on workers.dev.
 

@@ -6,6 +6,7 @@ import { encodeInvite, decodeInvite } from '../../model/team-client';
 import { TeamError } from '../../model/team-crypto';
 import { clear, copyText, download, h } from '../dom';
 import { logo } from '../theme';
+import { ThemeToggle } from '../theme-toggle';
 import { View, type Services } from '../view';
 
 const AGO = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
@@ -23,10 +24,12 @@ export class TeamView extends View {
 
   constructor(services: Services, private readonly invite: Invite | null) {
     super(services);
+    const theme = new ThemeToggle(services.appearance);
+    this.own(() => theme.dispose());
     this.el = h('div', { class: 'team-page' },
       h('header', { class: 'lib-head band' },
         h('button', { class: 'small', id: 'team-back', onclick: () => services.nav.library() }, '← Strats'),
-        h('div', { class: 'brand' }, logo(48), h('h1', {}, 'Team ', h('span', { class: 'mark' }, 'strat book'))),
+        h('div', { class: 'brand' }, logo(48), h('h1', {}, 'Team ', h('span', { class: 'mark' }, 'strat book')), theme.el),
         h('p', { class: 'lede' }, 'One book of strats your whole team sees and edits. It lives on a small server your team deploys, end-to-end encrypted: the server stores only scrambled data it cannot read.')),
       h('div', { class: 'band' }, this.body));
     this.own(services.team.on(e => { if (e.kind === 'status' || e.kind === 'changed') this.render(); }));

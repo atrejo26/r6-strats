@@ -17,7 +17,7 @@ The layers only import downward. A layer may import itself and the layers before
 `team-server/` is the team book's Cloudflare Worker. It isn't part of the page, but the structure test holds its source to the same rules (comment at the top, under 400 lines, no `any`, no `console`), and it must keep no logs.
 
 - **One owner per concern.**
-  - Only `src/app/main.ts` touches browser storage (local storage, IndexedDB). Everything else takes a `KeyValueStorage`, a `StratRepository` or an `AssetStore`.
+  - Only `src/app/main.ts` touches browser storage (local storage, IndexedDB). Everything else takes a `KeyValueStorage`, a `StratRepository` or an `AssetStore`. That includes the theme (`Appearance`).
   - Only `src/app/http.ts` makes network requests. Everything else takes an `Http` function, so the team book is tested against the real worker in Node.
   - Only `src/app/app.ts` reads or changes the address. Views move between screens through `services.nav`.
   - Only `src/ui/dom.ts` creates elements, via `h()` and `s()`; the one exception is the canvas in `png.ts`.
@@ -30,7 +30,7 @@ The layers only import downward. A layer may import itself and the layers before
   - A new screen: a `View` subclass, made by `App.viewFor`.
   - A new video site: a `VideoProvider` subclass in `VIDEO_PROVIDERS` (`src/model/video.ts`), with a sample in `tests/unit/video.test.ts`. Its `frameOrigins` go into the CSP's `frame-src` automatically.
   - A new place to keep strats: another `StratRepository`. The team book (`TeamBook`) is one; `Books` routes each strat to the team book or this browser, and nothing else needed to change.
-- **Depend on interfaces.** Views get `Services` (repository, team, assets, nav, notify, pageUrl). `EditorState` gets a `StratRepository`. Codecs implement `StratCodec`. `TeamBook` gets a `KeyValueStorage`, an `Http` and the local `StratRepository`.
+- **Depend on interfaces.** Views get `Services` (repository, team, assets, appearance, nav, notify, pageUrl). `EditorState` gets a `StratRepository`. Codecs implement `StratCodec`. `TeamBook` gets a `KeyValueStorage`, an `Http` and the local `StratRepository`.
 - **Small modules.**
   - Every file opens with a comment saying what it is for, and stays under 400 lines.
   - No `any`, no `@ts-ignore`, no `console`.
@@ -38,12 +38,12 @@ The layers only import downward. A layer may import itself and the layers before
 ## Look
 
 R6 Strats has its own look, so it's never mistaken for the other R6 tools (Callout Drill, the stats apps, the dissect report). They're dark, set in Barlow or IBM Plex, with amber, copper or cyan. This one is a coach's playbook:
-- ink on warm paper, with a highlighter (`--hl`) for primary actions, the selection on the board and the logo, and a blue ink (`--accent`) for links and notices;
+- warm charcoal (the default) or warm paper, with a highlighter (`--hl`) for primary actions, the selection on the board and the logo, and a blue ink (`--accent`) for links and notices;
 - Bricolage Grotesque for headings, Instrument Sans for text, JetBrains Mono for codes; all self-hosted;
 - rounded controls, pills for choices that go together, a faint dot grid behind the page;
-- light by default, dark when the device asks (`prefers-color-scheme`), the floor plan always on a dark slate.
+- dark by default, light at the person's choice: a switch on every screen (`ThemeToggle`, `src/ui/theme-toggle.ts`). `Appearance` (`src/model/appearance.ts`) owns the choice and keeps it in the storage `main.ts` gives it; `App` applies it as `data-theme` on `<html>`. The floor plan is always on a dark slate.
 
-The page's colours are the variables at the top of `src/styles.css`. The colours SVG and the PNG export draw with are in `src/ui/theme.ts`, and must match. The structure test fails if a style file uses another R6 tool's fonts or signature colours.
+The page's colours are the variables at the top of `src/styles.css`: dark in `:root`, light in `:root[data-theme="light"]`. The colours SVG and the PNG export draw with are in `src/ui/theme.ts`, and must match. The structure test fails if a style file uses another R6 tool's fonts or signature colours.
 
 ## Built-in testing
 

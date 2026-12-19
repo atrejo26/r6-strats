@@ -1,7 +1,9 @@
-// The app's look, for the places CSS can't reach: SVG drawn on the board and the PNG export.
-// The page itself is styled by the variables at the top of styles.css; keep the two in step.
+// The app's look, for the places CSS can't reach: SVG drawn on the board, the PNG export, and
+// switching the page between dark (the default) and light. The page itself is styled by the
+// variables at the top of styles.css; keep the two in step.
 // R6 Strats looks like a coach's playbook (paper, ink and a highlighter) so it can't be
 // mistaken for the other R6 tools, which are dark with amber, copper or cyan.
+import type { Theme } from '../model/appearance';
 import { s } from './dom';
 
 export const FONTS = {
@@ -30,4 +32,13 @@ export function logo(size = 40): SVGSVGElement {
     s('path', { d: 'M8.5 23.5C11 15 17 23 21.5 11.5', fill: 'none', stroke: INK, 'stroke-width': 2.6, 'stroke-linecap': 'round' }),
     s('path', { d: 'M17.6 12.6L22.2 9.4L23.6 14.8', fill: 'none', stroke: INK, 'stroke-width': 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
     s('circle', { cx: 8.5, cy: 23.5, r: 3.4, fill: INK }));
+}
+
+/** The browser bar's colour for each theme: the page background. */
+const BAR: Record<Theme, string> = { dark: '#171613', light: PAPER.bg };
+
+/** Puts the page in a theme: styles.css keys its colours off data-theme on <html>. */
+export function applyTheme(theme: Theme): void {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR[theme]);
 }

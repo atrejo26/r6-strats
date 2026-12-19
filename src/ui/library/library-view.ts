@@ -4,6 +4,7 @@ import { BookCodec } from '../../model/codecs';
 import { copyStrat, type Strat } from '../../model/strat';
 import { clear, download, h } from '../dom';
 import { logo } from '../theme';
+import { ThemeToggle } from '../theme-toggle';
 import { View, type Services } from '../view';
 import { ImportBox } from './import-box';
 import { NewStratForm } from './new-strat-form';
@@ -57,10 +58,12 @@ export class LibraryView extends View {
         h('p', {}, 'Start one above, or import your old ones. Every operator, route and gadget you place is named by its callout, so the strat also reads as comms.')),
     });
     this.own(team.on(e => { if (e.kind !== 'conflict') this.renderLists(); }));
+    const theme = new ThemeToggle(services.appearance);
+    this.own(() => theme.dispose());
     const imports = new ImportBox({ opened: keep, previewed: s => nav.preview(s), saved: keepAll, failed: notify }, services.assets);
     this.el = h('div', { class: 'library' },
       h('header', { class: 'lib-head band' },
-        h('div', { class: 'brand' }, logo(48), h('h1', {}, 'R6 ', h('span', { class: 'mark' }, 'Strats'))),
+        h('div', { class: 'brand' }, logo(48), h('h1', {}, 'R6 ', h('span', { class: 'mark' }, 'Strats')), theme.el),
         h('p', { class: 'lede' }, 'Plan strats on maps that know their callouts. Saved in this browser; share by link or file.')),
       h('section', { class: 'new band' }, h('h2', {}, 'New strat'), this.form.el, imports.el),
       h('div', { class: 'band' }, this.teamLine, this.teamList.el, this.list.el,

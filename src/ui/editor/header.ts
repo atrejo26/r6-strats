@@ -6,6 +6,7 @@ import { sideName } from '../../model/strat';
 import { bindEdit, EditorPart } from '../component';
 import { clear, h } from '../dom';
 import { logo } from '../theme';
+import { ThemeToggle } from '../theme-toggle';
 import type { Services } from '../view';
 import { EXPORTERS } from './exporters';
 
@@ -20,13 +21,16 @@ export class Header extends EditorPart {
     const ro = state.readonly;
     this.name = h('input', { id: 'strat-name', class: 'title-input', maxlength: LIMITS.name, 'aria-label': 'Strat name', disabled: ro });
     bindEdit(state, this.name, v => state.setName(v));
+    const theme = new ThemeToggle(services.appearance);
+    this.own(() => theme.dispose());
     this.el.append(
       h('button', { id: 'back', class: 'ghost', 'aria-label': 'Back to strats', onclick: () => services.nav.library() }, logo(26), 'Strats'),
       h('div', { class: 'title' }, this.name, this.meta),
       h('div', { class: 'actions' },
         ro ? null : [this.undo, this.redo],
         EXPORTERS.map(x => h('button', { id: x.id, onclick: () => void x.run(state, services) }, x.label)),
-        ro ? h('button', { id: 'save-copy', class: 'primary', onclick: onSaveCopy }, 'Save to my strats') : null));
+        ro ? h('button', { id: 'save-copy', class: 'primary', onclick: onSaveCopy }, 'Save to my strats') : null,
+        theme.el));
   }
 
   render(): void {
