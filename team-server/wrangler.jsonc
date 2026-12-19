@@ -1,0 +1,23 @@
+{
+  // A team strat book for R6 Strats. Deploy it to your own Cloudflare account (README.md):
+  // the people who build the app never run it and never see it. It holds one team's book until
+  // you set OWNER_KEY (`npm run owner -- setup`, then `npx wrangler secret put OWNER_KEY`);
+  // then it holds the books of the teams you approve. OWNER_KEY is a secret, not set in this file.
+  "name": "r6-strats-team",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-10-19",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "r6-strats-team",
+      // `npx wrangler d1 create r6-strats-team` prints this id; paste it here
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // No request logs or traces are kept: whoever deploys this sees no visits, addresses or timings,
+  // only Cloudflare's own request counts.
+  "observability": { "enabled": false, "logs": { "enabled": false, "invocation_logs": false }, "traces": { "enabled": false } }
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+coverage/
+.wrangler/
+.dev.vars
+
+# a server owner's key (team-server/tools/owner.ts keeps it in the home directory; never commit one)
+.r6-strats-owner/
+*.pem

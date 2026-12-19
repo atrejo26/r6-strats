@@ -1,0 +1,17 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": [
+      "vite/client",
+      "node"
+    ]
+  },
+  "include": [
+    "../team-server/src",
+    "../team-server/tools",
+    "../src",
+    "./**/*.ts",
+    "../vite.config.ts",
+    "../playwright.config.ts"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": "r6-strats",
+  "version": "0.1.0",
+  "description": "Strat planner for Rainbow Six Siege on maps that know their callouts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && tsc --noEmit -p tests && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage && node tools/coverage_floor.mjs",
+    "e2e": "vite build && playwright test",
+    "bench": "vitest bench --run",
+    "check": "npm run build && npm run coverage && playwright test"
+  },
+  "dependencies": {
+    "fflate": "0.8.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.8",
+    "@vitest/coverage-v8": "3.2.4",
+    "typescript": "5.9.3",
+    "vite": "7.1.12",
+    "vitest": "3.2.4"
+  }
+}
