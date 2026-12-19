@@ -76,13 +76,14 @@ describe('the structure holds', () => {
     }
   });
 
-  it('keeps screens apart: the library and the editor never import each other', () => {
+  it('keeps screens apart: the library, editor and team screens never import each other', () => {
     for (const f of FILES) {
-      for (const [a, b] of [['src/ui/editor/', 'src/ui/library/'], ['src/ui/library/', 'src/ui/editor/']]) {
-        if (!f.path.startsWith(a)) continue;
-        for (const { to, node } of imports(f)) {
-          expect(to.startsWith(b), `${line(f, node)} imports ${to}: move between screens through services.nav`).toBe(false);
-        }
+      const SCREENS = ['src/ui/editor/', 'src/ui/library/', 'src/ui/team/'];
+      const own = SCREENS.find(s => f.path.startsWith(s));
+      if (!own) continue;
+      for (const { to, node } of imports(f)) {
+        const other = SCREENS.find(s => s !== own && to.startsWith(s));
+        expect(other, `${line(f, node)} imports ${to}: move between screens through services.nav`).toBeUndefined();
       }
     }
   });
@@ -139,13 +140,15 @@ describe('the structure holds', () => {
     }
   });
 
-  it('makes no network requests: strats stay in the browser until sync is designed', () => {
+  it('makes network requests only in src/app/http.ts, to a team strat book', () => {
+    // the rest of the app takes an Http function (src/model/team-client.ts), so it's tested without a network
     const NET = new Set(['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'sendBeacon']);
     for (const f of FILES) {
+      if (f.path === 'src/app/http.ts') continue;
       for (const n of nodes(f)) {
         const name = ts.isIdentifier(n) ? n.text : ts.isPropertyAccessExpression(n) ? n.name.text : '';
         if (NET.has(name) && !(ts.isPropertyAccessExpression(n.parent) && n.parent.name === n)) {
-          expect.fail(`${line(f, n)} uses ${name}: the app is local-first; network access needs a design, a CSP change and this test updated`);
+          expect.fail(`${line(f, n)} uses ${name}: only src/app/http.ts makes requests; take an Http function instead`);
         }
       }
     }
@@ -207,6 +210,22 @@ describe('the structure holds', () => {
     }
   });
 
+  it('holds the team server to the same rules, and has it keep no logs', () => {
+    for (const p of walk(join(ROOT, 'team-server/src'))) {
+      const text = readFileSync(p, 'utf8'), path = relative(ROOT, p);
+      const f: File = { path, text, tree: ts.createSourceFile(p, text, ts.ScriptTarget.ES2022, true) };
+      expect(text.startsWith('//'), `${path} needs a comment at the top`).toBe(true);
+      expect(text.split('\n').length, `${path} is too long: split it`).toBeLessThanOrEqual(400);
+      expect(/@ts-(ignore|nocheck|expect-error)/.test(text), `${path} silences the type checker`).toBe(false);
+      for (const n of nodes(f)) {
+        if (n.kind === ts.SyntaxKind.AnyKeyword) expect.fail(`${line(f, n)} uses any`);
+        if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'console') expect.fail(`${line(f, n)} logs: the team server keeps no record of requests`);
+      }
+    }
+    const wrangler = readFileSync(join(ROOT, 'team-server/wrangler.jsonc'), 'utf8');
+    expect(wrangler.replace(/\s+/g, ' '), 'the team server must keep no logs or traces').toContain('"observability": { "enabled": false');
+  });
+
   it('ships the page with a strict Content Security Policy', () => {
     const config = readFileSync(join(ROOT, 'vite.config.ts'), 'utf8');
     for (const rule of ["default-src 'self'", "script-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'none'"]) {
@@ -216,6 +235,8 @@ describe('the structure holds', () => {
     // frames come only from the video players each provider declares, never a wildcard
     expect(config, 'the CSP needs frame-src built from VIDEO_PROVIDERS').toContain('`frame-src ${FRAMES.join');
     expect(/frame-src[^`'"]*(\*|https:\s|'self')/.test(config), 'frame-src must list exact origins').toBe(false);
+    // connections: the page's own site, and team books on workers.dev; nothing wider
+    expect(config, 'connect-src must be exactly the site and *.workers.dev').toContain(`"connect-src 'self' https://*.workers.dev"`);
     expect(readFileSync(join(ROOT, 'index.html'), 'utf8')).toContain('name="referrer" content="no-referrer"');
   });
 });

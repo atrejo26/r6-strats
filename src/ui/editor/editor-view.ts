@@ -5,7 +5,7 @@ import { handleKey } from '../../editor/keys';
 import { EditorState } from '../../editor/state';
 import { copyStrat, type Strat } from '../../model/strat';
 import type { Component } from '../component';
-import { h } from '../dom';
+import { clear, h } from '../dom';
 import { View, type Services } from '../view';
 import { Board } from './board';
 import { CommsPanel, NotesField, StaleNote } from './comms-panel';
@@ -40,6 +40,13 @@ export class EditorView extends View {
     const tools = readonly ? null : new ToolsPanel(st);
     this.parts = [board, header, floors, phases, players, inspector, comms, videos, ref, notes, stale, ...(tools ? [tools] : [])];
     this.own(st.events.on('notice', msg => msg && services.notify(msg)));
+    // a teammate's change to this strat: offer it (edits here after that go to a copy, see TeamBook)
+    const teamNote = h('p', { class: 'team-note', id: 'team-note', hidden: true });
+    this.own(services.team.on(e => {
+      if (e.kind !== 'changed' || !e.ids.includes(st.strat.id) || readonly) return;
+      clear(teamNote, 'A teammate changed this strat. ', h('button', { class: 'small', id: 'load-theirs', onclick: () => { st.flush(); services.nav.edit(st.strat.id); } }, 'Load their version'));
+      teamNote.hidden = false;
+    }));
 
     this.el = h('div', { class: 'editor' },
       header.el,
@@ -51,6 +58,8 @@ export class EditorView extends View {
           h('p', { class: 'credit' }, CREDIT)),
         h('aside', { class: 'panel' },
           readonly ? h('p', { class: 'banner' }, 'A shared strat. Nothing is saved until you save it to your strats.') : null,
+          !readonly && services.team.has(strat.id) ? h('p', { class: 'team-tag' }, `In the team book: ${services.team.name}. Teammates see your changes.`) : null,
+          teamNote,
           stale.el,
           h('h2', {}, 'Players'), players.el,
           tools?.el ?? null,

@@ -1,13 +1,16 @@
-// Starts the app. The one place that picks real browser storage (local storage for strats,
-// IndexedDB for pictures), so everything else takes a KeyValueStorage, StratRepository or
-// AssetStore and can be tested with the in-memory ones.
+// Starts the app. The one place that picks real browser storage (local storage for strats and the
+// team book's copy, IndexedDB for pictures) and the network (src/app/http.ts), so everything else
+// takes a KeyValueStorage, StratRepository, AssetStore or Http and can be tested without them.
 import '../fonts.css';
 import '../styles.css';
 import { keepable, MemoryAssets, refsIn, type AssetStore, type StoredImage } from '../model/assets';
+import { Books } from '../model/books';
 import { newId } from '../model/parse';
 import { LocalStratStore, MemoryStorage, type KeyValueStorage } from '../model/store';
+import { TeamBook } from '../model/team';
 import { toast } from '../ui/dom';
 import { App } from './app';
+import { fetchHttp } from './http';
 
 /** Local storage, or memory when the browser blocks it (strats then last until the tab closes). */
 function browserStorage(): KeyValueStorage {
@@ -79,9 +82,12 @@ class IdbAssets implements AssetStore {
 
 const root = document.getElementById('app');
 if (root) {
-  const repository = new LocalStratStore(browserStorage());
+  const storage = browserStorage();
+  const local = new LocalStratStore(storage);
+  const team = new TeamBook(storage, fetchHttp, local);
+  const books = new Books(local, team);
   const assets: AssetStore = typeof indexedDB === 'undefined' ? new MemoryAssets() : new IdbAssets();
   // pictures no strat uses any more (the strat was deleted) are let go
-  void assets.prune(refsIn(repository.list()));
-  new App(root, repository, assets).start();
+  void assets.prune(refsIn(books.list()));
+  new App(root, books, assets, team).start();
 }

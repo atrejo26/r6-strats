@@ -3,8 +3,9 @@ import { defineConfig } from 'vitest/config';
 import { VIDEO_PROVIDERS } from './src/model/video';
 
 // The built page runs only its own script and style, and loads images and fonts only
-// from its own site (plus data: and blob: for PNG export). Frames load only the video
-// players in VIDEO_PROVIDERS (src/model/video.ts). The dev server injects styles inline,
+// from its own site (plus data: and blob: for PNG export and pictures). Frames load only
+// the video players in VIDEO_PROVIDERS (src/model/video.ts). The only other connections are
+// to a team strat book a team deploys on workers.dev (team-server/, src/app/http.ts). The dev server injects styles inline,
 // so the policy is added to the built page only.
 const FRAMES = [...new Set(VIDEO_PROVIDERS.flatMap(p => p.frameOrigins))];
 const CSP = [
@@ -13,7 +14,7 @@ const CSP = [
   "style-src 'self'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' https://*.workers.dev",
   `frame-src ${FRAMES.join(' ')}`,
   "object-src 'none'",
   "base-uri 'none'",

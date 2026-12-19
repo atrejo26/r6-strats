@@ -1,33 +1,61 @@
 // The app shell: reads the address, shows the screen for it, and moves between screens. This is
-// the only code that reads or changes the address (tests/unit/structure.test.ts checks).
-import { LinkCodec } from '../model/codecs';
+// the only code that reads or changes the address (tests/unit/structure.test.ts checks). It also
+// keeps a joined team book in step: on start, every 30 seconds while the page is shown, soon
+// after a change here, and when the page comes back into view.
 import type { AssetStore } from '../model/assets';
+import { LinkCodec } from '../model/codecs';
 import type { StratRepository } from '../model/store';
 import type { Strat } from '../model/strat';
+import type { TeamBook } from '../model/team';
+import { decodeInvite } from '../model/team-client';
 import { toast } from '../ui/dom';
 import { EditorView } from '../ui/editor/editor-view';
 import { LibraryView } from '../ui/library/library-view';
+import { TeamView } from '../ui/team/team-view';
 import type { Navigator, Services, View } from '../ui/view';
 import { hashFor, parseRoute, type Route } from './routes';
+
+const SYNC_EVERY = 30_000;
+const SYNC_AFTER_CHANGE = 1_500;
 
 export class App {
   private view: View | null = null;
   private previewed: Strat | null = null;
   private readonly links = new LinkCodec();
   private readonly services: Services;
+  private syncTimer = 0;
 
-  constructor(private readonly root: HTMLElement, repository: StratRepository, assets: AssetStore) {
+  constructor(private readonly root: HTMLElement, repository: StratRepository, assets: AssetStore, private readonly team: TeamBook) {
     const nav: Navigator = {
       library: () => this.go({ kind: 'library' }),
       edit: id => this.go({ kind: 'edit', id }),
       preview: s => { this.previewed = s; this.go({ kind: 'shared' }); },
+      team: () => this.go({ kind: 'team' }),
     };
-    this.services = { repository, assets, nav, notify: toast, pageUrl: () => location.href.split('#')[0] };
+    this.services = { repository, team, assets, nav, notify: toast, pageUrl: () => location.href.split('#')[0] };
   }
 
   start(): void {
     window.addEventListener('hashchange', () => this.show());
     this.show();
+    this.keepInStep();
+  }
+
+  private keepInStep(): void {
+    const { team } = this;
+    const shown = () => document.visibilityState === 'visible';
+    const soon = (ms: number) => {
+      clearTimeout(this.syncTimer);
+      this.syncTimer = window.setTimeout(() => { if (team.connected) void team.sync(); }, ms);
+    };
+    team.on(e => {
+      if (e.kind === 'dirty') soon(SYNC_AFTER_CHANGE);
+      if (e.kind === 'conflict') toast(`A teammate saved “${e.name}” while you were editing it. Your edits are kept in “${e.name} (my edits)” in My strats.`);
+    });
+    window.setInterval(() => { if (team.connected && shown()) void team.sync(); }, SYNC_EVERY);
+    // coming back pulls teammates' changes; going away pushes ours
+    document.addEventListener('visibilitychange', () => { if (team.connected && (shown() || team.pending)) void team.sync(); });
+    if (team.connected) void team.sync();
   }
 
   private go(r: Route): void {
@@ -55,6 +83,15 @@ export class App {
         services.notify('That strat isn’t saved in this browser.');
         break;
       }
+      case 'join': {
+        const invite = decodeInvite(r.data);
+        if (!invite) services.notify("That invite link is damaged. Ask for a new one.");
+        // the invite's PIN leaves the address bar (and the history entry) at once
+        history.replaceState(null, '', '#team');
+        return new TeamView(services, invite);
+      }
+      case 'team':
+        return new TeamView(services, null);
       case 'library':
         break;
     }

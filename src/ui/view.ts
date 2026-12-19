@@ -4,17 +4,22 @@
 import type { AssetStore } from '../model/assets';
 import type { StratRepository } from '../model/store';
 import type { Strat } from '../model/strat';
+import type { TeamBook } from '../model/team';
 
 export interface Navigator {
   library(): void;
   edit(id: string): void;
   /** Shows a strat that isn't saved (from a pasted link) read-only. */
   preview(s: Strat): void;
+  /** The team strat book screen. */
+  team(): void;
 }
 
 /** What a view is given: where strats and pictures are kept, how to move between screens, how to tell the person something. */
 export interface Services {
   repository: StratRepository;
+  /** The team strat book (connected or not). The repository already routes team strats to it. */
+  team: TeamBook;
   /** Pictures kept on this device (from imported slides). */
   assets: AssetStore;
   nav: Navigator;
