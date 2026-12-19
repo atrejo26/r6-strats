@@ -59,6 +59,37 @@ export function decodeInvite(text: string): Invite | null {
   }
 }
 
+/** An access code from a server's owner (team-server/tools/owner.ts): lets one team start a book there. */
+export const ACCESS_CODE = /^r6a1\.[A-Za-z0-9_-]{10,600}\.[A-Za-z0-9_-]{86}$/;
+
+/** The access code as pasted, or '' for none; a code cut short or mangled is refused here. */
+export function accessCode(text: string): string {
+  const t = text.replace(/\s+/g, '');
+  if (t && !ACCESS_CODE.test(t)) throw new TeamError("That access code isn't complete. Copy it again from the message the server's owner sent.");
+  return t;
+}
+
+/** What a server owner's link fills in to start a book: the server, the approved team name, the access code. */
+export interface StartLink { server: string; name: string; access: string }
+
+/** The start link in a pasted address ("…#start=…") or its data alone; null when it isn't a good one. */
+export function decodeStart(text: string): StartLink | null {
+  const t = text.trim(), at = t.indexOf('start=');
+  const data = at >= 0 ? t.slice(at + 6) : t;
+  if (!data || data.length > 2000 || !/^[A-Za-z0-9_-]+$/.test(data)) return null;
+  try {
+    const raw: unknown = JSON.parse(fromB64(data));
+    if (!isObj(raw) || typeof raw.s !== 'string' || typeof raw.n !== 'string' || typeof raw.a !== 'string' || !ACCESS_CODE.test(raw.a)) return null;
+    return { server: serverOrigin(raw.s), name: teamName(raw.n), access: raw.a };
+  } catch {
+    return null;
+  }
+}
+
+export function encodeStart(s: StartLink): string {
+  return toB64(JSON.stringify({ s: s.server, n: s.name, a: s.access }));
+}
+
 const num = (x: unknown): number => (typeof x === 'number' && Number.isSafeInteger(x) && x >= 0 ? x : -1);
 
 export class TeamClient {
@@ -78,8 +109,8 @@ export class TeamClient {
     return b;
   }
 
-  async create(account: string, l: Locked): Promise<void> {
-    await this.call('POST', '/team/create', { account, proof: l.proof, recovery_proof: l.recovery_proof, key_pin: l.key_pin, key_recovery: l.key_recovery });
+  async create(account: string, l: Locked, access = ''): Promise<void> {
+    await this.call('POST', '/team/create', { account, proof: l.proof, recovery_proof: l.recovery_proof, key_pin: l.key_pin, key_recovery: l.key_recovery, ...(access ? { access } : {}) });
   }
 
   async login(account: string, proof: string): Promise<{ token: string; expires: number; keyPin: unknown }> {

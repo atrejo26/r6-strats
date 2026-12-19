@@ -4,52 +4,12 @@
 // It can check a proof and store bytes; it can never read a strat. Each strat is its own row with
 // the book revision it last changed at, so teammates editing different strats never collide, and
 // a save based on an old revision of the same strat is refused (409) instead of overwriting.
+// Who may start a book is in access.ts: one team by default, or teams the server's owner approves.
+import { authorize, MESSAGES, ownerRoute, serverAccess } from './access';
+import { digest, ENVELOPE, HASH, ID, LIMITS, now, Problem, random, same, type D1Like, type Env, type Json } from './common';
 
-export interface D1Result { meta: { changes: number } }
-export interface D1Statement {
-  bind(...values: unknown[]): D1Statement;
-  first<T = Record<string, unknown>>(): Promise<T | null>;
-  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
-  run(): Promise<D1Result>;
-}
-export interface D1Like {
-  prepare(query: string): D1Statement;
-  batch(statements: D1Statement[]): Promise<D1Result[]>;
-}
-export interface Env { DB: D1Like }
-
-export const LIMITS = {
-  body: 600_000,       // one request
-  strat: 500_000,      // one encrypted strat
-  key: 200,            // an encrypted team key
-  strats: 2000,        // live strats in a book
-  page: 200,           // changes sent at once
-  session: 43_200,     // seconds a sign-in lasts (12 hours)
-  window: 900,         // seconds a rate limit counts over (15 minutes)
-} as const;
-
-const ENVELOPE = /^v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,}$/;
-const HASH = /^[a-f0-9]{64}$/;
-const ID = /^[A-Za-z0-9_-]{1,40}$/;
-const encoder = new TextEncoder();
-
-class Problem extends Error {
-  constructor(message: string, readonly status = 400) { super(message); }
-}
-
-const now = () => Math.floor(Date.now() / 1000);
-const hex = (bytes: ArrayBuffer | Uint8Array) => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
-const random = (n: number) => hex(crypto.getRandomValues(new Uint8Array(n)));
-const digest = async (value: string) => hex(await crypto.subtle.digest('SHA-256', encoder.encode(value)));
-
-/** Equal strings, compared in time that doesn't depend on where they differ. */
-function same(a: string, b: string): boolean {
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  return diff === 0;
-}
-
-type Json = Record<string, unknown>;
+export type { D1Like, D1Result, D1Statement, Env } from './common';
+export { LIMITS } from './common';
 
 function hash(v: unknown, what: string): string {
   if (typeof v !== 'string' || !HASH.test(v)) throw new Problem(`Invalid ${what}.`);
@@ -87,7 +47,11 @@ async function body(request: Request): Promise<Json> {
 /** Stale counters and sessions go as soon as they're stale, so nothing about a visit outlives its window. */
 async function sweep(db: D1Like): Promise<void> {
   const t = now();
-  await db.batch([db.prepare('DELETE FROM attempts WHERE until<=?').bind(t), db.prepare('DELETE FROM sessions WHERE expires<=?').bind(t)]);
+  await db.batch([
+    db.prepare('DELETE FROM attempts WHERE until<=?').bind(t),
+    db.prepare('DELETE FROM sessions WHERE expires<=?').bind(t),
+    db.prepare('DELETE FROM spent WHERE until<=?').bind(t),
+  ]);
 }
 
 async function limit(db: D1Like, key: string, max: number): Promise<void> {
@@ -118,7 +82,8 @@ async function check(db: D1Like, account: string, proof: string, which: 'proof_h
 
 type Answer = [unknown, number?];
 
-async function route(path: string, request: Request, db: D1Like, client: string): Promise<Answer | null> {
+async function route(path: string, request: Request, env: Env, client: string): Promise<Answer | null> {
+  const db = env.DB;
   const m = request.method;
   if (path === '/team/create' && m === 'POST') {
     await sweep(db);
@@ -126,10 +91,22 @@ async function route(path: string, request: Request, db: D1Like, client: string)
     const input = await body(request), account = hash(input.account, 'team');
     const proof = hash(input.proof, 'PIN proof'), recovery = hash(input.recovery_proof, 'recovery proof');
     const keyPin = sealed(input.key_pin, LIMITS.key, 'team key'), keyRecovery = sealed(input.key_recovery, LIMITS.key, 'team key');
-    const made = await db.prepare('INSERT INTO teams(account,proof_hash,recovery_hash,key_pin,key_recovery) SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM teams WHERE account=?)')
+    const taken = async () => !!(await db.prepare('SELECT 1 AS x FROM teams WHERE account=?').bind(account).first());
+    const access = await authorize(env, db, account, input.access, taken);
+    // on a one-team server the book goes in only if there's no book yet, checked in the same statement
+    const only = access === 'one-team' ? ' AND NOT EXISTS(SELECT 1 FROM teams)' : '';
+    const made = await db.prepare(`INSERT INTO teams(account,proof_hash,recovery_hash,key_pin,key_recovery) SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM teams WHERE account=?)${only}`)
       .bind(account, await digest(`${account}:${proof}`), await digest(`${account}:${recovery}`), keyPin, keyRecovery, account).run();
-    if (!made.meta.changes) throw new Problem('A team with this name already has a book here. Ask its captain for an invite.', 409);
+    if (!made.meta.changes) {
+      if (access === 'one-team' && !(await taken())) throw new Problem(MESSAGES.oneTeam, 403);
+      throw new Problem('A team with this name already has a book here. Ask its captain for an invite.', 409);
+    }
     return [{ revision: 0 }, 201];
+  }
+  if (path === '/owner' && m === 'POST') {
+    await sweep(db);
+    await limit(db, `owner:${client}`, 30);
+    return ownerRoute(env, db, await body(request));
   }
   if (['/team/login', '/team/recover', '/team/rekey', '/team/delete'].includes(path) && m === 'POST') {
     const input = await body(request), account = hash(input.account, 'team');
@@ -229,10 +206,10 @@ export default {
     if (url.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname)) return json({ error: 'HTTPS required.' }, 400);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: HEADERS });
     try {
-      if (url.pathname === '/health' && request.method === 'GET') return json({ service: 'r6-strats-team', version: 1, encrypted: true });
+      if (url.pathname === '/health' && request.method === 'GET') return json({ service: 'r6-strats-team', version: 2, encrypted: true, access: await serverAccess(env) });
       // only a hash of the address, for rate limits, and its counter is deleted 15 minutes later
       const client = await digest(request.headers.get('CF-Connecting-IP') ?? 'local');
-      const answer = await route(url.pathname, request, env.DB, client);
+      const answer = await route(url.pathname, request, env, client);
       return answer ? json(...answer) : json({ error: 'Not found.' }, 404);
     } catch (e) {
       // nothing about the request is logged: no path, address or body

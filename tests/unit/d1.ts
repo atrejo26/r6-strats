@@ -7,7 +7,8 @@ import type { Http } from '../../src/model/team-client';
 
 export const SERVER = 'https://team-test.workers.dev';
 
-export function database(): { env: Env; sql: DatabaseSync } {
+/** A fresh database with the migrations applied. With `owner` (a public key), the server hosts the teams that key's owner approves. */
+export function database(owner?: string): { env: Env; sql: DatabaseSync } {
   const sql = new DatabaseSync(':memory:');
   const dir = new URL('../../team-server/migrations/', import.meta.url);
   for (const name of readdirSync(dir).sort()) sql.exec(readFileSync(new URL(name, dir), 'utf8'));
@@ -32,7 +33,7 @@ export function database(): { env: Env; sql: DatabaseSync } {
       }
     },
   };
-  return { env: { DB: db }, sql };
+  return { env: owner ? { DB: db, OWNER_KEY: owner } : { DB: db }, sql };
 }
 
 let ip = 0;
@@ -50,4 +51,4 @@ export function workerHttp(env: Env, from?: string): Http {
 
 /** Everything the server keeps, as one string, to check that no secret is in it. */
 export const dump = (sql: DatabaseSync): string =>
-  JSON.stringify(['teams', 'strats', 'sessions', 'attempts'].map(t => sql.prepare(`SELECT * FROM ${t}`).all()));
+  JSON.stringify(['teams', 'strats', 'sessions', 'attempts', 'spent'].map(t => sql.prepare(`SELECT * FROM ${t}`).all()));

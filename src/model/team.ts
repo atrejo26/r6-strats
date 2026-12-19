@@ -8,7 +8,7 @@ import { anchor } from './anchors';
 import { isObj, newId } from './parse';
 import type { KeyValueStorage, StratRepository } from './store';
 import { copyStrat, type Strat } from './strat';
-import { Conflict, serverOrigin, TeamClient, type Http, type Invite } from './team-client';
+import { accessCode, Conflict, serverOrigin, TeamClient, type Http, type Invite } from './team-client';
 import { account, createTeam, credentials, decryptStrat, encryptStrat, lock, openKey, TeamError, teamKey, teamName } from './team-crypto';
 import { sanitize } from './validate';
 
@@ -127,11 +127,14 @@ export class TeamBook implements StratRepository {
 
   // ---------------------------------------------------------- connecting ----
 
-  /** Makes a new team book on a server. The PIN goes in the invite; the recovery code is shown once. */
-  async create(serverText: string, nameText: string): Promise<{ pin: string; recovery: string }> {
-    const server = serverOrigin(serverText), name = teamName(nameText);
+  /**
+   * Makes a new team book on a server. The PIN goes in the invite; the recovery code is shown once.
+   * A server its owner shares needs the access code they gave this team.
+   */
+  async create(serverText: string, nameText: string, accessText = ''): Promise<{ pin: string; recovery: string }> {
+    const server = serverOrigin(serverText), name = teamName(nameText), access = accessCode(accessText);
     const made = await createTeam(name);
-    await new TeamClient(this.http, server).create(made.account, made.locked);
+    await new TeamClient(this.http, server).create(made.account, made.locked, access);
     this.start({ server, name, account: made.account, pin: made.locked.pin, key: made.key });
     return { pin: made.locked.pin, recovery: made.locked.recovery };
   }

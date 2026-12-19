@@ -9,7 +9,7 @@ import { LinkCodec } from '../model/codecs';
 import type { StratRepository } from '../model/store';
 import type { Strat } from '../model/strat';
 import type { TeamBook } from '../model/team';
-import { decodeInvite } from '../model/team-client';
+import { decodeInvite, decodeStart } from '../model/team-client';
 import { toast } from '../ui/dom';
 import { EditorView } from '../ui/editor/editor-view';
 import { LibraryView } from '../ui/library/library-view';
@@ -93,10 +93,17 @@ export class App {
         if (!invite) services.notify("That invite link is damaged. Ask for a new one.");
         // the invite's PIN leaves the address bar (and the history entry) at once
         history.replaceState(null, '', '#team');
-        return new TeamView(services, invite);
+        return new TeamView(services, { invite });
+      }
+      case 'start': {
+        const start = decodeStart(r.data);
+        if (!start) services.notify("That link to start a team book is damaged. Ask the server's owner for a new one.");
+        // the access code leaves the address bar (and the history entry) at once
+        history.replaceState(null, '', '#team');
+        return new TeamView(services, { start });
       }
       case 'team':
-        return new TeamView(services, null);
+        return new TeamView(services);
       case 'library':
         break;
     }

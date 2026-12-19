@@ -14,7 +14,14 @@ The layers only import downward. A layer may import itself and the layers before
 | `src/ui` | everything that touches the DOM: `View`s, `Component`s, painters, PNG, dialogs | yes |
 | `src/app` | routes (DOM-free), the `App` shell, `main.ts`, `http.ts` | yes |
 
-`team-server/` is the team book's Cloudflare Worker. It isn't part of the page, but the structure test holds its source to the same rules (comment at the top, under 400 lines, no `any`, no `console`), and it must keep no logs.
+`team-server/` is the team book's Cloudflare Worker. It isn't part of the page, but the structure test holds its source to the same rules (comment at the top, under 400 lines, no `any`, no `console`), and it must keep no logs. `team-server/tools/owner.ts` is the server owner's command-line tool: same rules, but it may print, it imports only `node:` modules, and it avoids enums and parameter properties, because Node runs it by stripping types.
+
+Who may start a book is decided in `team-server/src/access.ts`, nowhere else:
+- With no `OWNER_KEY`, a server holds one team's book.
+- With `OWNER_KEY` (the public half of an Ed25519 key only the owner holds), a book needs an access code the owner signed: for one team name, used once, expiring within 30 days.
+- Owner commands are signed too, expire in 10 minutes, and work once.
+- The server must never hold anything that could approve a team. Don't add a shared admin password or an unsigned admin route.
+- The in-app guide (`src/ui/team/server-guide.ts`) and `team-server/README.md` give the same steps; change both together.
 
 - **One owner per concern.**
   - Only `src/app/main.ts` touches browser storage (local storage, IndexedDB). Everything else takes a `KeyValueStorage`, a `StratRepository` or an `AssetStore`. That includes the theme (`Appearance`).

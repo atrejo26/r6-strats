@@ -8,6 +8,7 @@
   },
   "include": [
     "../team-server/src",
+    "../team-server/tools",
     "../src",
     "./**/*.ts",
     "../vite.config.ts",

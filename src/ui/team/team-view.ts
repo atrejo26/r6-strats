@@ -1,13 +1,18 @@
-// The team strat book screen: join with an invite link, start a book on a team server the team
-// deployed (team-server/README.md), invite teammates, change the PIN, leave, or delete the book.
+// The team strat book screen: join with an invite link, start a book on a team server (the
+// team's own, or one whose owner approved it with an access code), invite teammates, change the
+// PIN, leave, or delete the book; and the guide to running a server (server-guide.ts).
 // All of the work is TeamBook's; this only asks for what it needs and shows what happened.
-import type { Invite } from '../../model/team-client';
+import type { Invite, StartLink } from '../../model/team-client';
 import { encodeInvite, decodeInvite } from '../../model/team-client';
 import { TeamError } from '../../model/team-crypto';
 import { clear, copyText, download, h } from '../dom';
 import { logo } from '../theme';
 import { ThemeToggle } from '../theme-toggle';
 import { View, type Services } from '../view';
+import { serverGuide } from './server-guide';
+
+/** What a link filled in: an invite to join, or a server owner's approval to start a book. */
+export interface TeamLinks { invite?: Invite | null; start?: StartLink | null }
 
 const AGO = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 const ago = (t: number) => {
@@ -22,15 +27,23 @@ export class TeamView extends View {
   /** Shown once after creating a book or changing the PIN: the recovery code. */
   private fresh: string | null = null;
 
-  constructor(services: Services, private readonly invite: Invite | null) {
+  private readonly invite: Invite | null;
+  private readonly start: StartLink | null;
+  /** Made once, so a section someone opened stays open when the page redraws after a sync. */
+  private readonly guide: HTMLElement;
+
+  constructor(services: Services, links: TeamLinks = {}) {
     super(services);
+    this.invite = links.invite ?? null;
+    this.start = links.start ?? null;
+    this.guide = serverGuide(services.pageUrl(), services.notify);
     const theme = new ThemeToggle(services.appearance);
     this.own(() => theme.dispose());
     this.el = h('div', { class: 'team-page' },
       h('header', { class: 'lib-head band' },
         h('button', { class: 'small', id: 'team-back', onclick: () => services.nav.library() }, '← Strats'),
         h('div', { class: 'brand' }, logo(48), h('h1', {}, 'Team ', h('span', { class: 'mark' }, 'strat book')), theme.el),
-        h('p', { class: 'lede' }, 'One book of strats your whole team sees and edits. It lives on a small server your team deploys, end-to-end encrypted: the server stores only scrambled data it cannot read.')),
+        h('p', { class: 'lede' }, 'One book of strats your whole team sees and edits. It lives on a small server, end-to-end encrypted: the server stores only scrambled data it cannot read.')),
       h('div', { class: 'band' }, this.body));
     this.own(services.team.on(e => { if (e.kind === 'status' || e.kind === 'changed') this.render(); }));
   }
@@ -41,8 +54,10 @@ export class TeamView extends View {
 
   private render(): void {
     const { team } = this.services;
-    if (team.connected) clear(this.body, this.fresh ? this.saveThese(this.fresh) : null, this.connected());
-    else clear(this.body, this.joinForm(), this.createForm());
+    const guide = this.guide;
+    if (team.connected) clear(this.body, this.fresh ? this.saveThese(this.fresh) : null, this.connected(), guide);
+    else if (this.start) clear(this.body, this.createForm(), this.joinForm(), guide);
+    else clear(this.body, this.joinForm(), this.createForm(), guide);
   }
 
   /** Runs a team action, showing its error where the person can act on it. */
@@ -80,21 +95,29 @@ export class TeamView extends View {
   }
 
   private createForm(): HTMLElement {
-    const server = h('input', { id: 'team-server', placeholder: 'https://r6-strats-team.yourname.workers.dev', 'aria-label': 'Team server address' });
-    const name = h('input', { id: 'team-name', placeholder: 'Team name', maxlength: 60, 'aria-label': 'Team name' });
+    const start = this.start;
+    const server = h('input', { id: 'team-server', class: 'wide', placeholder: 'Server address: https://r6-strats-team.yourname.workers.dev', 'aria-label': 'Team server address', value: start?.server ?? '' });
+    const name = h('input', { id: 'team-name', placeholder: 'Team name', maxlength: 60, 'aria-label': 'Team name', value: start?.name ?? '' });
+    const access = h('input', { id: 'team-access', placeholder: 'Access code (only if a server’s owner gave you one)', 'aria-label': 'Access code', autocomplete: 'off', spellcheck: 'false', value: start?.access ?? '' });
     const out = h('p', { class: 'form-error', role: 'alert' });
-    const go: HTMLButtonElement = h('button', { id: 'create-team', onclick: () => this.attempt(go, out, async () => {
-      const { recovery } = await this.services.team.create(server.value, name.value);
+    const go: HTMLButtonElement = h('button', { class: start ? 'primary' : '', id: 'create-team', onclick: () => this.attempt(go, out, async () => {
+      const { recovery } = await this.services.team.create(server.value, name.value, access.value);
       this.fresh = recovery;
       this.render();
     }) }, 'Start the book');
-    return h('section', { class: 'team-card' },
-      h('h2', {}, 'Start a book for your team'),
-      h('ol', { class: 'steps' },
-        h('li', {}, 'Deploy the team server to a free Cloudflare account: the steps are in team-server/README.md in the R6 Strats code. It takes about ten minutes, and only your team’s book is on it.'),
-        h('li', {}, 'Paste its address and your team’s name, and start the book.'),
-        h('li', {}, 'Send teammates the invite link. Keep the recovery code somewhere safe.')),
-      h('div', { class: 'team-form' }, server, name, go), out);
+    const openGuide = () => {
+      const own = this.body.querySelector<HTMLDetailsElement>('#guide-own');
+      if (own) { own.open = true; own.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    };
+    return h('section', { class: `team-card${start ? ' fresh' : ''}`, id: 'start-book' },
+      h('h2', {}, start ? `Start the book for ${start.name}` : 'Start a book for your team'),
+      start
+        ? h('p', {}, `The owner of ${new URL(start.server).hostname} approved this team. Press Start the book; the code works once.`)
+        : h('p', {}, 'A book lives on a team server: your own (free, about 15 minutes to set up: ',
+          h('button', { class: 'link', id: 'open-guide', onclick: openGuide }, 'see how'),
+          '), or one whose owner approved your team and gave you an access code.'),
+      h('div', { class: 'team-form' }, server, name, access, go), out,
+      h('p', { class: 'hint' }, 'Then save the recovery code it shows, and send teammates the invite link.'));
   }
 
   private saveThese(recovery: string): HTMLElement {

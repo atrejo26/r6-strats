@@ -1,5 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import worker from '../../team-server/src/worker';
+import { accessCode, newKeyPem, publicKeyOf, startLink } from '../../team-server/tools/owner';
 import { database } from '../unit/d1';
 import { newStrat } from './helpers';
 
@@ -82,4 +83,43 @@ test('teammates share one book: create, invite, join, and see each other\'s chan
   expect(await violations(mate)).toEqual([]);
   await captainCtx.close();
   await mateCtx.close();
+});
+
+test('a server owner approves a team: their start link fills in the book, and the server refuses anyone else', async ({ browser, baseURL }) => {
+  const pem = newKeyPem();
+  const { env } = database(publicKeyOf(pem));
+  const ctx = await browser.newContext();
+  await serve(ctx, env);
+  const page = await ctx.newPage();
+  await watchCsp(page);
+
+  // without a code, the owner's server says it's private, and the guide is a click away
+  await page.goto('./#team');
+  await page.fill('#team-server', SERVER);
+  await page.fill('#team-name', 'Night Owls');
+  await page.click('#create-team');
+  await expect(page.locator('#start-book .form-error')).toContainText('This server is private');
+  await page.click('#open-guide');
+  await expect(page.locator('#guide-own')).toHaveAttribute('open', '');
+  await expect(page.locator('#guide-own')).toContainText('npx wrangler d1 create r6-strats-team');
+
+  // the owner's link: everything filled in, and the code gone from the address bar at once
+  const { code } = accessCode(pem, 'Night Owls', 7);
+  await page.goto(startLink(baseURL!, SERVER, 'Night Owls', code));
+  await expect(page).toHaveURL(/#team$/);
+  await expect(page.locator('#start-book h2')).toHaveText('Start the book for Night Owls');
+  await expect(page.locator('#team-access')).toHaveValue(code);
+  await page.click('#create-team');
+  await expect(page.locator('#recovery-code')).toHaveText(/^[a-f0-9]{48}$/);
+
+  // the code worked once (another browser, which hasn't joined the book)
+  const other = await browser.newContext();
+  await serve(other, env);
+  const again = await other.newPage();
+  await again.goto(startLink(baseURL!, SERVER, 'Night Owls', code));
+  await again.click('#create-team');
+  await expect(again.locator('#start-book .form-error')).toContainText(/already has a book|already used/);
+  expect(await violations(page)).toEqual([]);
+  await ctx.close();
+  await other.close();
 });

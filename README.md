@@ -17,7 +17,7 @@ It is the sister project of [R6 Callout Drill](https://github.com/atrejo26/r6-ca
   - **Google Slides decks**: in Slides, File → Download → Microsoft PowerPoint (.pptx), then Import. PowerPoint and Keynote exports work the same way. Each slide's words are read for the map, side, site and operators; slides are grouped into strats (a slide becomes a phase), and you check and correct the plan before anything is saved. Every word goes in the strat's notes, video links on the slides are added, and each slide's main picture is kept on your device and shown under the board, to redraw on the map.
   - **Screenshots** of old strats, the same way.
   - **Strat files and backups** (`.json`), many at once. "Download all strats" makes one file with everything.
-- **Team strat book** (optional): one book your whole team sees and edits, on a small server your team deploys for free ([team-server/README.md](team-server/README.md)). End-to-end encrypted: the server stores only data it can't read. The captain sends an invite link; teammates' changes arrive within 30 seconds; a teammate's save is never overwritten (if two people edit the same strat, the second person's edits are kept as a copy, and they're told). Without it, everything stays in your browser as before.
+- **Team strat book** (optional): one book your whole team sees and edits, on a small server that runs free on Cloudflare and never sleeps. Run your own (the team page walks through it step by step, as does [team-server/README.md](team-server/README.md)), or use a server whose owner approved your team: an owner hosts other teams only with access codes that only they can sign. End-to-end encrypted: the server stores only data it can't read. The captain sends an invite link; teammates' changes arrive within 30 seconds; a teammate's save is never overwritten (if two people edit the same strat, the second person's edits are kept as a copy, and they're told). Without it, everything stays in your browser as before.
 - **Exports**: copy as text (with video links), a PNG of the floor with the comms beside it, or a `.json` file that can be opened again.
 - **Bomb sites** on every map, named in the editor (Border 2F Armory / Archives, and so on).
 - Works on phones: the floor plan stays at the top of the screen while the controls scroll under it.
@@ -61,7 +61,7 @@ The code is object-oriented and follows SOLID principles, in layers that only im
 - `src/editor`: `EditorState`, which owns everything the editor knows, plus one class per tool, the keyboard shortcuts and the viewport. It uses no DOM, so it's unit-tested in Node.
 - `src/ui`: the screens (`View`s) and their parts (`Component`s), the painters that draw items, and the PNG export.
 - `src/app`: the routes and the app shell, the only code that touches the address, browser storage and the network (`http.ts`).
-- `team-server/`: the team book's Cloudflare Worker and its database schema. Its tests run in Node against SQLite (`tests/unit/team-server.test.ts`, and `team.test.ts` for two devices syncing through it).
+- `team-server/`: the team book's Cloudflare Worker, its database schema, and `tools/owner.ts` (the server owner's tool: owner key, access codes, list and remove books). Its tests run in Node against SQLite (`tests/unit/team-server.test.ts`, `team-access.test.ts`, and `team.test.ts` for two devices syncing through it).
 
 Adding something means adding a class and its entry in a registry: a kind of item, a tool, an exporter or a screen. The tests fail if one is left out.
 

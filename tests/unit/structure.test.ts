@@ -222,6 +222,20 @@ describe('the structure holds', () => {
         if (ts.isPropertyAccessExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === 'console') expect.fail(`${line(f, n)} logs: the team server keeps no record of requests`);
       }
     }
+    // the owner's tool runs on the owner's computer: same rules, and it may print to its terminal
+    for (const p of walk(join(ROOT, 'team-server/tools'))) {
+      const text = readFileSync(p, 'utf8'), path = relative(ROOT, p);
+      const f: File = { path, text, tree: ts.createSourceFile(p, text, ts.ScriptTarget.ES2022, true) };
+      expect(text.startsWith('//'), `${path} needs a comment at the top`).toBe(true);
+      expect(text.split('\n').length, `${path} is too long: split it`).toBeLessThanOrEqual(400);
+      expect(/@ts-(ignore|nocheck|expect-error)/.test(text), `${path} silences the type checker`).toBe(false);
+      for (const n of nodes(f)) {
+        if (n.kind === ts.SyntaxKind.AnyKeyword) expect.fail(`${line(f, n)} uses any`);
+        // Node runs it by stripping types, which can't handle these
+        if (ts.isEnumDeclaration(n) || ts.isParameterPropertyDeclaration(n, n.parent)) expect.fail(`${line(f, n)} needs code Node can run without compiling`);
+        if (ts.isImportDeclaration(n) && ts.isStringLiteral(n.moduleSpecifier) && !n.moduleSpecifier.text.startsWith('node:')) expect.fail(`${line(f, n)} imports ${n.moduleSpecifier.text}: the owner tool uses only node: modules`);
+      }
+    }
     const wrangler = readFileSync(join(ROOT, 'team-server/wrangler.jsonc'), 'utf8');
     expect(wrangler.replace(/\s+/g, ' '), 'the team server must keep no logs or traces').toContain('"observability": { "enabled": false');
   });
